@@ -28,21 +28,40 @@
         .product-page-container { max-width: 1350px; margin: 20px auto; padding: 0 20px; width: 100%; box-sizing: border-box; }
         .breadcrumb-trail { font-size: 12px; color: #666; margin-bottom: 20px; }
         .breadcrumb-trail a { color: #666; text-decoration: none; }
-        .product-main-grid { display: grid; grid-template-columns: 55% 40%; gap: 50px; align-items: start; }
-        .product-images-wrapper { display: flex; gap: 20px; }
-        .thumbs-col { display: flex; flex-direction: column; gap: 12px; width: 85px; max-height: 520px; overflow-y: auto; scrollbar-width: none; }
+        .product-main-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+        .product-images-wrapper { display: flex; gap: 16px; min-width: 0; }
+        .thumbs-col { display: flex; flex-direction: column; gap: 12px; width: 78px; max-height: 580px; overflow-y: auto; scrollbar-width: none; flex: 0 0 auto; }
         .thumbs-col::-webkit-scrollbar { display: none; }
-        .thumb-img { width: 85px; height: 95px; object-fit: cover; border-radius: 10px; cursor: pointer; border: 2px solid transparent; transition: border-color 0.2s; }
+        .thumb-img { width: 78px; height: 90px; object-fit: cover; border-radius: 0; cursor: pointer; border: 2px solid transparent; transition: border-color 0.2s; }
         .thumb-img.active { border-color: #00313C; }
-        .main-img-container { flex: 1; position: relative; border-radius: 16px; overflow: hidden; background: #f9f9f9; height: 520px; border: 1px solid #eee; }
+        .main-img-container { flex: 1; min-width: 0; position: relative; border-radius: 0; overflow: hidden; background: #f9f9f9; height: clamp(420px, 42vw, 580px); border: 1px solid #eee; }
         .main-img-container img { width: 100%; height: 100%; object-fit: cover; }
+        .product-gallery-action { position: absolute; z-index: 2; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid rgba(31, 41, 46, .08); border-radius: 50%; background: rgba(255, 255, 255, .94); color: #20282b; box-shadow: 0 2px 8px rgba(0, 0, 0, .08); cursor: pointer; transition: background .16s, color .16s, box-shadow .16s, transform .16s; }
+        .product-gallery-action:hover { background: #fff; box-shadow: 0 3px 10px rgba(0, 0, 0, .13); transform: translateY(-1px); }
+        .product-gallery-action:focus-visible { outline: 2px solid #00313C; outline-offset: 3px; }
+        .product-gallery-action svg { width: 17px; height: 17px; }
+        .product-favorite-action { inset-block-start: 12px; inset-inline-end: 12px; }
+        .product-favorite-action[aria-pressed="true"] { color: #7d3e48; }
+        .product-favorite-action[aria-pressed="true"] svg { fill: currentColor; }
+        .product-zoom-action { inset-block-end: 12px; inset-inline-end: 12px; }
         .product-info-col { display: flex; flex-direction: column; gap: 16px; }
         .product-price-box { font-size: 32px; font-weight: 700; color: #111; font-family: 'Tajawal', sans-serif; }
         .product-tax-note { font-size: 11px; color: #777; margin-top: 2px; }
         .product-title-text { font-size: 24px; font-weight: 700; color: #111; font-family: 'Tajawal', sans-serif; margin: 0; }
         .floward-notice-box { display: flex; align-items: center; gap: 12px; background: #f8f9fa; border: 1px solid #e9ecef; padding: 14px 16px; border-radius: 12px; font-size: 13px; color: #333; }
-        .floward-cart-btn { background: #00313C; color: white; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; border: none; cursor: pointer; text-align: center; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
-        .floward-cart-btn:hover { background: #00222B; }
+        .product-purchase-actions { width: 100%; margin-top: 5px; }
+        .floward-cart-btn { background: #171717; color: #fff; padding: 15px 18px; border-radius: 0; font-weight: 700; font-size: 13px; letter-spacing: .04em; border: 1px solid #171717; cursor: pointer; text-align: center; transition: background .18s, border-color .18s; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; }
+        .floward-cart-btn:hover { background: #000; border-color: #000; }
+        .floward-cart-btn:focus-visible { outline: 2px solid #00313C; outline-offset: 3px; }
+        .product-lightbox { position: fixed; inset: 0; z-index: 1000000; display: grid; place-items: center; padding: 24px; box-sizing: border-box; background: rgba(12, 14, 15, .9); opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
+        .product-lightbox.is-open { opacity: 1; visibility: visible; }
+        body.product-lightbox-open { overflow: hidden; }
+        .product-lightbox-dialog { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
+        .product-lightbox-image { display: block; max-width: min(94vw, 1200px); max-height: 90vh; width: auto; height: auto; object-fit: contain; border-radius: 0; }
+        .product-lightbox-close { position: absolute; inset-block-start: 0; inset-inline-end: 0; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid rgba(255, 255, 255, .32); border-radius: 50%; background: rgba(255, 255, 255, .96); color: #20282b; cursor: pointer; }
+        .product-lightbox-close:hover { background: #fff; }
+        .product-lightbox-close:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+        .product-lightbox-close svg { width: 18px; height: 18px; }
         .payment-methods-box { display: flex; gap: 8px; align-items: center; border-top: 1px solid #eee; padding-top: 15px; margin-top: 5px; flex-wrap: wrap; }
         .payment-methods-box span { font-size: 13px; font-weight: 700; color: #333; margin-left: 10px; }
         
@@ -84,7 +103,7 @@
             background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
             background-size: 200% 100%;
             animation: shimmer 1.5s infinite;
-            border-radius: 8px;
+            border-radius: 0;
         }
         
         :root { --floward-main-color: #00313C; --floward-font-size: 14px; --floward-icon-size: 20px; }
@@ -104,7 +123,7 @@
             .product-images-wrapper { flex-direction: column-reverse; }
             .thumbs-col { flex-direction: row; width: 100%; max-height: none; overflow-x: auto; }
             .thumb-img { width: 70px; height: 75px; }
-            .main-img-container { height: 380px; }
+            .main-img-container { height: clamp(360px, 65vw, 560px); }
         }
         @media screen and (max-width: 768px) {
             .header--floward-style { padding: 0.8rem 1rem !important; gap: 10px; }
@@ -112,6 +131,8 @@
             .floward-btn-link span { display: none; }
             .floward-svg-icon { width: 22px !important; height: 22px !important; }
             .header__heading-link img { height: 38px !important; }
+            .main-img-container { height: min(88vw, 440px); min-height: 280px; }
+            .product-lightbox { padding: 12px; }
         }
     </style>
 </head>
@@ -261,6 +282,15 @@
   </main>
 </div>
 
+<div id="product-image-lightbox" class="product-lightbox" aria-hidden="true" onclick="if (event.target === this) closeProductLightbox()">
+    <div class="product-lightbox-dialog" role="dialog" aria-modal="true" aria-label="Product image" data-i18n-aria-label="product_image_dialog">
+        <button type="button" class="product-lightbox-close" onclick="closeProductLightbox()" aria-label="Close image zoom" title="Close image zoom" data-i18n-aria-label="product_close_zoom" data-i18n-title="product_close_zoom">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+        <img id="product-lightbox-image" class="product-lightbox-image" alt="">
+    </div>
+</div>
+
 <!-- نافذة الـ Upsell Modal المنبثقة -->
 <div id="upsell-modal-backdrop" class="upsell-modal-backdrop">
     <div class="upsell-modal-box">
@@ -400,6 +430,9 @@
             });
         });
         document.querySelectorAll('#product-details-container img').forEach((img) => { img.alt = name; });
+        const zoomedImage = document.getElementById('product-lightbox-image');
+        const lightbox = document.getElementById('product-image-lightbox');
+        if (zoomedImage && lightbox && lightbox.classList.contains('is-open')) zoomedImage.alt = name;
         const search = document.getElementById('live-search-input');
         if (search && search.value.trim()) performLiveSearch(search.value);
     }
@@ -418,9 +451,9 @@ LorinStoreSettings.applyProductSettings(lorinSettings);
         }
 
         container.innerHTML = `
-            <div style="display: flex; gap: 20px; grid-column: 1 / -1;">
-                <div class="skeleton-box" style="width: 85px; height: 520px;"></div>
-                <div class="skeleton-box" style="flex: 1; height: 520px; border-radius: 16px;"></div>
+            <div style="display: flex; gap: 16px; grid-column: 1 / -1;">
+                <div class="skeleton-box" style="width: 78px; height: clamp(420px, 42vw, 580px);"></div>
+                <div class="skeleton-box" style="flex: 1; height: clamp(420px, 42vw, 580px); border-radius: 0;"></div>
             </div>
             <div style="display: flex; flex-direction: column; gap: 15px; padding-top: 20px; grid-column: 1 / -1;">
                 <div style="font-size: 15px; color: #666; font-weight: 600; text-align: center; padding: 20px;"></div>
@@ -482,6 +515,12 @@ LorinStoreSettings.applyProductSettings(lorinSettings);
                     </div>
                     <div class="main-img-container">
                         <img id="main-product-img" src="${escapeHtml(safeUrl(mainImage) || FALLBACK_IMG)}" onerror="${IMG_ONERROR}" alt="${escapeHtml(productName)}">
+                        <button type="button" class="product-gallery-action product-favorite-action" onclick="toggleProductFavorite(this)" aria-pressed="false" aria-label="${escapeHtml(productText('product_favorite_toggle', 'Toggle favorite'))}" title="${escapeHtml(productText('product_favorite_toggle', 'Toggle favorite'))}" data-i18n-aria-label="product_favorite_toggle" data-i18n-title="product_favorite_toggle">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+                        </button>
+                        <button type="button" class="product-gallery-action product-zoom-action" onclick="openProductLightbox(this)" aria-label="${escapeHtml(productText('product_zoom_image', 'Zoom product image'))}" title="${escapeHtml(productText('product_zoom_image', 'Zoom product image'))}" data-i18n-aria-label="product_zoom_image" data-i18n-title="product_zoom_image">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+                        </button>
                     </div>
                 </div>
 
@@ -503,13 +542,8 @@ LorinStoreSettings.applyProductSettings(lorinSettings);
                         <div id="dynamic-customization-groups" class="space-y-4"></div>
                     </div>
 
-                    <div style="display: flex; align-items: center; gap: 15px; margin-top: 5px;">
-                        <div style="display: flex; align-items: center; border: 1px solid #ddd; border-radius: 10px; overflow: hidden; background: #fafafa;">
-                            <button onclick="adjustQty(-1)" style="padding: 12px 18px; background: transparent; border: none; font-weight: bold; cursor: pointer; color: #555;">-</button>
-                            <input type="number" id="product-qty" value="1" min="1" style="width: 45px; text-align: center; border: none; background: transparent; font-weight: bold; outline: none;">
-                            <button onclick="adjustQty(1)" style="padding: 12px 18px; background: transparent; border: none; font-weight: bold; cursor: pointer; color: #555;">+</button>
-                        </div>
-                        <button onclick='addToCart(currentProduct)' class="floward-cart-btn" style="flex: 1;">
+                    <div class="product-purchase-actions">
+                        <button type="button" onclick='addToCart(currentProduct)' class="floward-cart-btn" aria-label="${escapeHtml(productText('product_add_to_cart', 'Add to Cart'))}" title="${escapeHtml(productText('product_add_to_cart', 'Add to Cart'))}" data-i18n-aria-label="product_add_to_cart" data-i18n-title="product_add_to_cart">
                             <svg style="width:20px; height:20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
                             <span data-i18n="product_add_to_cart">Add to Cart</span>
                         </button>
@@ -688,7 +722,7 @@ LorinStoreSettings.applyProductSettings(lorinSettings);
             category_ar: bundleData.main.category_ar,
             price: finalItemPrice, // ضمان إرسال السعر المحسوب بشكل صحيح
             image_url: bundleData.main.image_url,
-            quantity: parseInt(document.getElementById('product-qty').value) || 1,
+            quantity: 1,
             customizations: currentProduct.has_customization ? { ...selectedCustomizations } : null
         };
         cart.push(mainItem);
@@ -710,20 +744,54 @@ LorinStoreSettings.applyProductSettings(lorinSettings);
         openUpsellModal();
     }
 
+    function toggleProductFavorite(button) {
+        const isFavorite = button.getAttribute('aria-pressed') !== 'true';
+        button.setAttribute('aria-pressed', String(isFavorite));
+    }
+
+    let productLightboxTrigger = null;
+    function openProductLightbox(trigger) {
+        const mainImg = document.getElementById('main-product-img');
+        const lightbox = document.getElementById('product-image-lightbox');
+        const lightboxImg = document.getElementById('product-lightbox-image');
+        if (!mainImg || !lightbox || !lightboxImg) return;
+
+        productLightboxTrigger = trigger;
+        lightboxImg.src = mainImg.currentSrc || mainImg.src;
+        lightboxImg.alt = mainImg.alt || '';
+        lightbox.classList.add('is-open');
+        lightbox.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('product-lightbox-open');
+        const closeButton = lightbox.querySelector('.product-lightbox-close');
+        if (closeButton) closeButton.focus();
+    }
+
+    function closeProductLightbox() {
+        const lightbox = document.getElementById('product-image-lightbox');
+        if (!lightbox || !lightbox.classList.contains('is-open')) return;
+        lightbox.classList.remove('is-open');
+        lightbox.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('product-lightbox-open');
+        if (productLightboxTrigger && productLightboxTrigger.isConnected) productLightboxTrigger.focus();
+        productLightboxTrigger = null;
+    }
+
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') closeProductLightbox();
+    });
+
     function changeMainImage(src, thumbElement) {
         const mainImg = document.getElementById('main-product-img');
         if (!mainImg) return;
         mainImg.src = src;
         document.querySelectorAll('.thumb-img').forEach(el => el.classList.remove('active'));
         thumbElement.classList.add('active');
-    }
-
-    function adjustQty(change) {
-        const input = document.getElementById('product-qty');
-        let val = parseInt(input.value) + change;
-        if (!(val >= 1)) val = 1;
-        if (val > 99) val = 99;
-        input.value = val;
+        const lightboxImg = document.getElementById('product-lightbox-image');
+        const lightbox = document.getElementById('product-image-lightbox');
+        if (lightbox && lightbox.classList.contains('is-open') && lightboxImg) {
+            lightboxImg.src = mainImg.currentSrc || mainImg.src;
+            lightboxImg.alt = mainImg.alt || '';
+        }
     }
 
     function getCart() {
@@ -746,7 +814,6 @@ LorinStoreSettings.applyProductSettings(lorinSettings);
     }
 
     function addToCart(product) {
-        const qty = Math.min(99, Math.max(1, parseInt(document.getElementById('product-qty').value) || 1));
         let cart = getCart();
         // التأكد من حساب السعر النهائي بدقة وتمريره كرقم
         let finalItemPrice = baseProductPrice + (selectedCustomizations.additionalPrice || 0);
@@ -759,7 +826,7 @@ LorinStoreSettings.applyProductSettings(lorinSettings);
             category_ar: product.category_ar,
             price: finalItemPrice, // تمرير السعر الرقمي الصحيح هنا
             image_url: product.image_url,
-            quantity: qty,
+            quantity: 1,
             customizations: product.has_customization ? { ...selectedCustomizations } : null
         };
 
