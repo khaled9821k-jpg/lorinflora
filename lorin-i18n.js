@@ -1197,40 +1197,20 @@
     if (title) document.title = title.textContent;
   }
 
-  storeLang(getLang());
-  applyLang(getLang());
-
-  document.addEventListener('click', (event) => {
-    const target = event.target instanceof Element ? event.target.closest('.pill-btn--lang, [data-lorin-language-toggle]') : null;
-    if (!target) return;
-    event.preventDefault();
-    window.LorinI18n.setLang(window.LorinI18n.getLang() === 'ar' ? 'en' : 'ar');
-  });
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      applyLang(getLang());
-    }, { once: true });
-  } else {
-    applyLang(getLang());
-  }
-
-  window.LorinI18n = {
-    getLang,
-    setLang,
-    t,
-    pick
-  };
-
+  // LorinCurrency is defined before any page script or rendering code runs.
   const CURRENCY_STORAGE_KEY = 'lorin_currency';
   const BASE_CURRENCY = 'JOD';
   const SUPPORTED_CURRENCIES = ['JOD', 'USD'];
   const USD_PER_JOD = 1.41;
 
+  function normalizeCurrency(value) {
+    const code = String(value || '').trim().toUpperCase();
+    return SUPPORTED_CURRENCIES.includes(code) ? code : BASE_CURRENCY;
+  }
+
   function getCurrency() {
     try {
-      const stored = localStorage.getItem(CURRENCY_STORAGE_KEY);
-      return SUPPORTED_CURRENCIES.includes(stored) ? stored : BASE_CURRENCY;
+      return normalizeCurrency(localStorage.getItem(CURRENCY_STORAGE_KEY));
     } catch (error) {
       return BASE_CURRENCY;
     }
@@ -1269,9 +1249,12 @@
       if (el.textContent !== current) el.textContent = current;
     });
     root.querySelectorAll('[data-currency-option]').forEach((el) => {
-      const active = el.getAttribute('data-currency-option') === current;
+      const active = normalizeCurrency(el.getAttribute('data-currency-option')) === current;
       el.classList.toggle('active', active);
       el.setAttribute('aria-pressed', String(active));
+    });
+    root.querySelectorAll('[data-currency-select]').forEach((el) => {
+      if (el.value !== current) el.value = current;
     });
     root.querySelectorAll('[data-lorin-price]').forEach((el) => {
       const value = Number(el.getAttribute('data-lorin-price'));
@@ -1281,33 +1264,72 @@
     });
   }
 
-  function setCurrency(currency) {
-    if (!SUPPORTED_CURRENCIES.includes(currency)) currency = BASE_CURRENCY;
-    if (currency === getCurrency()) {
-      syncCurrencyControls();
-      return;
-    }
+  function setCurrency(code) {
+    const next = normalizeCurrency(code);
+    const changed = next !== getCurrency();
     try {
-      localStorage.setItem(CURRENCY_STORAGE_KEY, currency);
+      localStorage.setItem(CURRENCY_STORAGE_KEY, next);
     } catch (error) {
       console.error('Unable to save the currency preference:', error);
     }
     syncCurrencyControls();
-    window.dispatchEvent(new CustomEvent('lorin:currencychange', { detail: { currency } }));
+    if (changed) {
+      window.dispatchEvent(new CustomEvent('lorin:currencychange', { detail: { currency: next } }));
+    }
+    return next;
   }
 
-  document.addEventListener('click', (event) => {
-    const option = event.target instanceof Element ? event.target.closest('[data-currency-option]') : null;
-    if (!option) return;
-    event.preventDefault();
-    setCurrency(option.getAttribute('data-currency-option'));
+  function toggleCurrency() {
+    return setCurrency(getCurrency() === 'USD' ? 'JOD' : 'USD');
+  }
+
+  window.LorinCurrency = {
+    BASE_CURRENCY,
+    SUPPORTED_CURRENCIES,
+    USD_PER_JOD,
+    getCurrency,
+    setCurrency,
+    toggleCurrency,
+    getRate,
+    convert: convertCurrency,
+    format: formatCurrency,
+    refresh: syncCurrencyControls
+  };
+
+  function closePillDropdowns() {
     document.querySelectorAll('.pill-dropdown-menu').forEach((menu) => menu.classList.remove('show'));
-  });
+  }
+
+  // Capture phase so page handlers that stop propagation can never swallow a currency click.
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const option = event.target.closest('[data-currency-option]');
+    if (option) {
+      event.preventDefault();
+      setCurrency(option.getAttribute('data-currency-option'));
+      closePillDropdowns();
+      return;
+    }
+    const toggle = event.target.closest('[data-lorin-currency-toggle]');
+    if (toggle) {
+      event.preventDefault();
+      toggleCurrency();
+    }
+  }, true);
+
+  document.addEventListener('change', (event) => {
+    const select = event.target instanceof Element ? event.target.closest('[data-currency-select]') : null;
+    if (select) setCurrency(select.value);
+  }, true);
 
   window.addEventListener('storage', (event) => {
     if (event.key !== CURRENCY_STORAGE_KEY) return;
     syncCurrencyControls();
     window.dispatchEvent(new CustomEvent('lorin:currencychange', { detail: { currency: getCurrency() } }));
+  });
+
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) syncCurrencyControls();
   });
 
   window.addEventListener('lorin:langchange', () => syncCurrencyControls());
@@ -1318,15 +1340,29 @@
     syncCurrencyControls();
   }
 
-  window.LorinCurrency = {
-    BASE_CURRENCY,
-    SUPPORTED_CURRENCIES,
-    USD_PER_JOD,
-    getCurrency,
-    setCurrency,
-    getRate,
-    convert: convertCurrency,
-    format: formatCurrency,
-    refresh: syncCurrencyControls
+  storeLang(getLang());
+  applyLang(getLang());
+
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target.closest('.pill-btn--lang, [data-lorin-language-toggle]') : null;
+    if (!target) return;
+    event.preventDefault();
+    window.LorinI18n.setLang(window.LorinI18n.getLang() === 'ar' ? 'en' : 'ar');
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      applyLang(getLang());
+    }, { once: true });
+  } else {
+    applyLang(getLang());
+  }
+
+  window.LorinI18n = {
+    getLang,
+    setLang,
+    t,
+    pick
   };
+
 })();
