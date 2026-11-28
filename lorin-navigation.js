@@ -4,8 +4,23 @@
   const SUPABASE_URL = 'https://dptincirgzfwrlrpxajl.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_DbYCExpNFypVQARATbdeVw_hipYS1Oa';
   const CATEGORY_URL = 'category.html?name=';
-  const TRACK_URL = 'track-order.html';
-  const CART_URL = 'cart.html';
+  // Place the five section images at these paths or update this map.
+  const MENU_BANNER_IMAGE_SOURCES = Object.freeze({
+    happyBirthday: '/assets/menu/birthday.jpg',
+    iLoveYou: '/assets/menu/i-love-you.jpg',
+    plants: '/assets/menu/plants.jpg',
+    perfumes: '/assets/menu/perfume.jpg',
+    watches: '/assets/menu/watches.jpg'
+  });
+  // Set true after adding those five image files to the configured paths.
+  const MENU_BANNER_IMAGES_READY = false;
+  const MENU_BANNERS = Object.freeze([
+    { key: 'happyBirthday', category: 'Happy Birthday', i18nKey: 'nav_banner_happy_birthday', fallback: 'Happy Birthday' },
+    { key: 'iLoveYou', category: 'I Love You', i18nKey: 'nav_banner_i_love_you', fallback: 'I Love You' },
+    { key: 'plants', category: 'Plants', i18nKey: 'nav_banner_plants', fallback: 'Plants' },
+    { key: 'perfumes', category: 'Perfumes', i18nKey: 'nav_banner_perfumes', fallback: 'Perfumes' },
+    { key: 'watches', category: 'Watches', i18nKey: 'nav_banner_watches', fallback: 'Watches' }
+  ]);
 
   const translate = (key, fallback) => window.LorinI18n
     ? window.LorinI18n.t(key, fallback)
@@ -27,14 +42,6 @@
     } catch (error) {
       return { data: null, error };
     }
-  };
-  const localized = (item, fields) => {
-    if (!item) return '';
-    for (const field of fields) {
-      const value = window.LorinI18n ? window.LorinI18n.pick(item, field) : item[field];
-      if (value) return String(value);
-    }
-    return '';
   };
   const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (character) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -72,10 +79,6 @@
   backdrop.setAttribute('aria-hidden', 'true');
 
   let categories = [];
-  let subcategories = [];
-  let sections = [];
-  let products = [];
-  let productImages = [];
   let hasNavigationLoadError = false;
   let lastTrigger = null;
   let isOpen = false;
@@ -90,148 +93,47 @@
     return document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr';
   }
 
-  function sectionTitle(section) {
-    return localized(section, ['title', 'section_title', 'name']) || String(section.title || section.section_title || '');
-  }
-
-  function categoryTitle(category) {
-    return localized(category, ['title', 'category', 'name']) ||
-      String(category.title || category.category || category.name || category.title_ar || category.category_ar || category.name_ar || '');
-  }
-
-  function categoryLink(item, isSubcategory) {
-    const routeName = String(item.title || item.category || item.name || item.title_ar || item.category_ar || item.name_ar || '');
-    if (isSubcategory && routeName.toLowerCase() === 'view all') {
-      return 'category.html?name=All';
-    }
+  function categoryLink(item, fallbackName) {
+    const routeName = item
+      ? String(item.title || item.category || item.name || item.title_ar || item.category_ar || item.name_ar || '')
+      : fallbackName;
     return CATEGORY_URL + encodeURIComponent(routeName);
   }
 
-  function renderLinks(items, className) {
-    if (!items.length) {
-      return `<p class="lorin-menu-empty" data-i18n="nav_menu_no_categories">${escapeHtml(translate('nav_menu_no_categories', 'No categories are available right now.'))}</p>`;
-    }
-    return `<div class="lorin-menu-link-list">${items.map((item) => {
-      const title = categoryTitle(item);
-      return `<a class="lorin-menu-link${className ? ` ${className}` : ''}" href="${escapeHtml(categoryLink(item, className === 'is-subcategory'))}">${escapeHtml(title)}</a>`;
-    }).join('')}</div>`;
+  function findBannerCategory(categoryName) {
+    const expected = categoryName.trim().toLowerCase();
+    return categories.find((item) => [
+      item.title, item.category, item.name, item.title_ar, item.category_ar, item.name_ar
+    ].some((value) => String(value || '').trim().toLowerCase() === expected));
   }
 
-  function getHighlights() {
-    const sectionHasProducts = (section) => {
-      const filters = String(section.category_filter || '')
-        .split(',')
-        .map((value) => value.trim().toLowerCase())
-        .filter(Boolean);
-      if (!filters.length || filters.includes('all')) return products.length > 0;
-      return products.some((product) => String(product.category || product.category_ar || '')
-        .split(',')
-        .map((value) => value.trim().toLowerCase())
-        .some((category) => filters.includes(category)));
-    };
-    const curated = sections
-      .filter((section) => section.id && sectionTitle(section) && sectionHasProducts(section))
-      .sort((left, right) => (Number(left.display_order) || 0) - (Number(right.display_order) || 0))
-      .slice(0, 5)
-      .map((section) => ({
-        title: sectionTitle(section),
-        href: `index.html#home-section-${encodeURIComponent(String(section.id))}`
-      }));
-
-    ['new arrival', 'occasion'].forEach((term) => {
-      const category = categories.find((item) => [
-        categoryTitle(item), item.title, item.category, item.name, item.title_ar, item.category_ar, item.name_ar
-      ].filter(Boolean).join(' ').toLowerCase().includes(term));
-      if (category && !curated.some((entry) => entry.href === categoryLink(category))) {
-        curated.push({ title: categoryTitle(category), href: categoryLink(category) });
-      }
-    });
-
-    if (!curated.some((entry) => /new arrival|occasion/i.test(entry.title))) {
-      curated.push({
-        title: translate('nav_menu_occasions', 'Occasions'),
-        href: 'index.html#circular-categories-container'
-      });
-    }
-
-    return curated.slice(0, 6);
-  }
-
-  function findFeaturedProduct() {
-    const bestSellerSection = sections.find((section) => /best seller/i.test(sectionTitle(section)));
-    const filters = String(bestSellerSection && bestSellerSection.category_filter || '')
-      .split(',')
-      .map((value) => value.trim().toLowerCase())
-      .filter(Boolean);
-    const productCategoryNames = (product) => String(product.category || product.category_ar || '')
-      .split(',')
-      .map((value) => value.trim().toLowerCase());
-    const bestSeller = filters.length
-      ? products.find((product) => filters.some((filter) => productCategoryNames(product).includes(filter)))
-      : null;
-    const withImage = (product) => {
-      const productHasImage = product.image_url || product.image || product.image_url_1;
-      const imageRecord = productImages.some((image) =>
-        String(image.product_id) === String(product.id) && (image.image_url || image.url)
-      );
-      return Boolean(productHasImage || imageRecord);
-    };
-    const validPrice = (product) => Number.isFinite(Number(product.price)) && Number(product.price) > 0;
-    return (bestSeller && validPrice(bestSeller) && withImage(bestSeller) ? bestSeller : null) ||
-      products.find((product) => validPrice(product) && withImage(product)) ||
-      null;
-  }
-
-  function renderFeatured() {
-    const product = findFeaturedProduct();
-    const feature = drawer.querySelector('.lorin-menu-featured');
-    if (!product || !feature || !window.LorinCurrency || typeof window.LorinCurrency.format !== 'function') {
-      if (feature) feature.hidden = true;
-      return;
-    }
-
-    const relatedImages = productImages
-      .filter((image) => String(image.product_id) === String(product.id))
-      .sort((left, right) => (Number(left.sort_order) || 0) - (Number(right.sort_order) || 0));
-    const imageUrl = safeImageUrl(
-      relatedImages[0] && (relatedImages[0].image_url || relatedImages[0].url) ||
-      product.image_url || product.image || product.image_url_1
-    );
-    if (!imageUrl) {
-      feature.hidden = true;
-      return;
-    }
-
-    const productName = localized(product, ['name', 'title']) || String(product.name || product.title || '');
-    const productHref = product.slug
-      ? `product.html?slug=${encodeURIComponent(String(product.slug))}`
-      : `product.html?id=${encodeURIComponent(String(product.id))}`;
-    feature.href = productHref;
-    feature.querySelector('img').src = imageUrl;
-    feature.querySelector('img').alt = productName;
-    feature.querySelector('.lorin-menu-featured-title').textContent = productName;
-    feature.querySelector('.lorin-menu-featured-price').textContent = window.LorinCurrency.format(Number(product.price));
-    feature.hidden = false;
+  function renderBanner(banner) {
+    const category = findBannerCategory(banner.category);
+    const categoryImageUrl = category && safeImageUrl(category.image_url || category.image || category.image_url_1);
+    const title = translate(banner.i18nKey, banner.fallback);
+    const imagePath = MENU_BANNER_IMAGES_READY
+      ? MENU_BANNER_IMAGE_SOURCES[banner.key]
+      : categoryImageUrl;
+    const fallbackAttribute = MENU_BANNER_IMAGES_READY && categoryImageUrl
+      ? `data-fallback="${escapeHtml(categoryImageUrl)}"`
+      : '';
+    return `<a class="lorin-menu-banner" href="${escapeHtml(categoryLink(category, banner.category))}"
+        aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}"
+        data-i18n-aria-label="${banner.i18nKey}" data-i18n-title="${banner.i18nKey}">
+      ${imagePath ? `<img class="lorin-menu-banner-image" src="${escapeHtml(imagePath)}" ${fallbackAttribute} alt="" aria-hidden="true" loading="lazy">` : ''}
+      <span class="lorin-menu-banner-title" data-i18n="${banner.i18nKey}">${escapeHtml(title)}</span>
+      <svg class="lorin-menu-banner-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m9 18 6-6-6-6"/>
+      </svg>
+    </a>`;
   }
 
   function renderMenu() {
     const direction = getCurrentDirection();
-    const highlights = getHighlights();
-    const categoryContent = renderLinks(categories, '');
-    const subcategoryContent = subcategories.length
-      ? `<section class="lorin-menu-section">
-          <h2 class="lorin-menu-section-title" data-i18n="nav_menu_subcategories">${escapeHtml(translate('nav_menu_subcategories', 'Subcategories'))}</h2>
-          ${renderLinks(subcategories, 'is-subcategory')}
-        </section>`
-      : '';
-    const highlightContent = highlights.length
-      ? `<div class="lorin-menu-link-list">${highlights.map((item) => `<a class="lorin-menu-link" href="${escapeHtml(item.href)}">${escapeHtml(item.title)}</a>`).join('')}</div>`
-      : `<p class="lorin-menu-empty" data-i18n="nav_menu_no_highlights">${escapeHtml(translate('nav_menu_no_highlights', 'Curated collections will appear here when available.'))}</p>`;
-
     drawer.dir = direction;
     drawer.innerHTML = `
       <div class="lorin-menu-header">
-        <a class="lorin-menu-brand" href="index.html" aria-label="Lorin">LORIN</a>
         <button class="lorin-menu-close" id="btn-close-menu" type="button"
           aria-label="${escapeHtml(translate('nav_close_menu', 'Close menu'))}"
           title="${escapeHtml(translate('nav_close_menu', 'Close menu'))}"
@@ -241,34 +143,21 @@
       </div>
       <div class="lorin-menu-scroll">
         ${hasNavigationLoadError ? `<p class="lorin-menu-empty" role="status" data-i18n="nav_menu_load_error">${escapeHtml(translate('nav_menu_load_error', 'Store navigation is temporarily unavailable.'))}</p>` : ''}
-        <section class="lorin-menu-section">
-          <h2 class="lorin-menu-section-title" data-i18n="nav_menu_categories">${escapeHtml(translate('nav_menu_categories', 'Main categories'))}</h2>
-          ${categoryContent}
-          ${subcategoryContent}
-        </section>
-        <section class="lorin-menu-section">
-          <h2 class="lorin-menu-section-title" data-i18n="nav_menu_highlights">${escapeHtml(translate('nav_menu_highlights', 'Curated highlights'))}</h2>
-          ${highlightContent}
-        </section>
-        <section class="lorin-menu-section">
-          <h2 class="lorin-menu-section-title" data-i18n="nav_menu_featured">${escapeHtml(translate('nav_menu_featured', 'Featured'))}</h2>
-          <a class="lorin-menu-featured" href="index.html" hidden>
-            <img src="" alt="">
-            <span class="lorin-menu-featured-copy">
-              <span class="lorin-menu-featured-label" data-i18n="nav_menu_featured_product">${escapeHtml(translate('nav_menu_featured_product', 'Featured product'))}</span>
-              <span class="lorin-menu-featured-title"></span>
-              <span class="lorin-menu-featured-price"></span>
-            </span>
-          </a>
-        </section>
-      </div>
-      <nav class="lorin-menu-footer" aria-label="${escapeHtml(translate('nav_menu_helpful', 'Helpful links'))}" data-i18n-aria-label="nav_menu_helpful">
-        <span class="lorin-menu-section-title" data-i18n="nav_menu_helpful">${escapeHtml(translate('nav_menu_helpful', 'Helpful links'))}</span>
-        <a class="lorin-menu-link" href="index.html" data-i18n="nav_home">${escapeHtml(translate('nav_home', 'Home'))}</a>
-        <a class="lorin-menu-link" href="${TRACK_URL}" data-i18n="nav_track_order">${escapeHtml(translate('nav_track_order', 'Track order'))}</a>
-        <a class="lorin-menu-link" href="${CART_URL}" data-i18n="nav_cart">${escapeHtml(translate('nav_cart', 'Cart'))}</a>
-      </nav>`;
-    renderFeatured();
+        <nav class="lorin-menu-banner-list" aria-label="${escapeHtml(translate('nav_menu_categories', 'Store categories'))}" data-i18n-aria-label="nav_menu_categories">
+          ${MENU_BANNERS.map(renderBanner).join('')}
+        </nav>
+      </div>`;
+    drawer.querySelectorAll('.lorin-menu-banner-image').forEach((image) => {
+      image.addEventListener('error', () => {
+        const fallback = image.dataset.fallback;
+        if (fallback && image.dataset.fallbackUsed !== 'true') {
+          image.dataset.fallbackUsed = 'true';
+          image.src = fallback;
+        } else {
+          image.remove();
+        }
+      });
+    });
     const closeButton = drawer.querySelector('#btn-close-menu');
     closeButton.addEventListener('click', closeMenu);
     if (isOpen) closeButton.focus();
@@ -335,57 +224,17 @@
   });
 
   async function loadMenuData() {
-    let categoryResult;
-    let subcategoryResult;
-    let sectionResult;
-    let productResult;
-    let imageResult;
-    try {
-      [categoryResult, subcategoryResult, sectionResult, productResult, imageResult] = await Promise.all([
-        loadTable('categories'),
-        loadTable('sub_categories'),
-        loadTable('store_sections'),
-        loadTable('products', { is_hidden: 'eq.false' }),
-        loadTable('product_images')
-      ]);
-    } catch (error) {
-      hasNavigationLoadError = true;
-      console.error('Unable to load store navigation data:', error);
-      drawer.querySelector('.lorin-menu-scroll').innerHTML = `<p class="lorin-menu-empty" role="status">${escapeHtml(translate('nav_menu_load_error', 'Store navigation is temporarily unavailable.'))}</p>`;
-      return;
-    }
-
+    const categoryResult = await loadTable('categories');
     if (categoryResult.error) {
       hasNavigationLoadError = true;
       console.error('Unable to load navigation categories:', categoryResult.error);
     }
-    if (subcategoryResult.error) {
-      hasNavigationLoadError = true;
-      console.error('Unable to load navigation subcategories:', subcategoryResult.error);
-    }
-    if (sectionResult.error) {
-      hasNavigationLoadError = true;
-      console.error('Unable to load navigation highlights:', sectionResult.error);
-    }
-    if (productResult.error) {
-      hasNavigationLoadError = true;
-      console.error('Unable to load navigation featured products:', productResult.error);
-    }
-    if (imageResult.error) {
-      hasNavigationLoadError = true;
-      console.error('Unable to load navigation product images:', imageResult.error);
-    }
 
     categories = categoryResult.data || [];
-    subcategories = subcategoryResult.data || [];
-    sections = sectionResult.data || [];
-    products = productResult.data || [];
-    productImages = imageResult.data || [];
     renderMenu();
   }
 
   renderMenu();
   loadMenuData();
   window.addEventListener('lorin:langchange', renderMenu);
-  window.addEventListener('lorin:currencychange', renderFeatured);
 })();
