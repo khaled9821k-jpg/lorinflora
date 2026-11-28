@@ -956,6 +956,16 @@
   function cartSubtotal(cart) { return cart.reduce((s, i) => s + itemPrice(i) * itemQty(i), 0); }
   function itemId(item) { return String(item.id ?? item.product_id ?? ''); }
 
+  function saveCartOrRedirectIfNoMainProducts(cart) {
+    if (!cart.some(item => item.source !== 'finishing_touch')) {
+      saveCart([]);
+      window.location.replace('/');
+      return true;
+    }
+    saveCart(cart);
+    return false;
+  }
+
   function updateCartBadge() {
     const badge = document.getElementById('cart-counter-badge');
     if (!badge) return;
@@ -1000,14 +1010,14 @@
     const next = itemQty(cart[index]) + delta;
     if (next <= 0) { cart.splice(index, 1); }
     else { cart[index].quantity = Math.min(next, 99); }
-    saveCart(cart);
+    if (saveCartOrRedirectIfNoMainProducts(cart)) return;
     renderAll();
   }
   function removeItem(index) {
     const cart = getCart();
     if (!cart[index]) return;
     cart.splice(index, 1);
-    saveCart(cart);
+    if (saveCartOrRedirectIfNoMainProducts(cart)) return;
     renderAll();
   }
 
@@ -1748,7 +1758,7 @@
     const next = itemQty(cart[idx]) + delta;
     if (next <= 0) cart.splice(idx, 1);
     else cart[idx].quantity = Math.min(next, 99);
-    saveCart(cart);
+    if (saveCartOrRedirectIfNoMainProducts(cart)) return;
     renderItems();
     renderSummary();
     renderFinishingTouch();
