@@ -132,23 +132,126 @@
             display: flex;
             flex-direction: column;
             flex-shrink: 0;
+            border-radius: 0;
             transition: transform 0.3s ease;
         }
         .floward-item-card:hover {
             transform: translateY(-4px);
         }
         .floward-item-img {
+            position: relative;
+            isolation: isolate;
             width: 100%;
             height: 320px;
-            border-radius: 12px;
+            border-radius: 0;
             overflow: hidden;
             background-color: #f7f7f7;
             margin-bottom: 10px;
         }
+        .floward-item-image-link {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            display: block;
+        }
+        .floward-item-image-link:focus-visible { outline: 2px solid #00313C; outline-offset: -2px; }
         .floward-item-img img {
+            display: block;
             width: 100%;
             height: 100%;
             object-fit: cover;
+            border-radius: 0;
+            transition: opacity .16s ease;
+        }
+        .floward-card-control {
+            position: absolute;
+            z-index: 2;
+            display: grid;
+            place-items: center;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            border: 1px solid rgba(31, 41, 46, .08);
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .94);
+            color: #20282b;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+            cursor: pointer;
+            transition: opacity .16s, background .16s, color .16s, box-shadow .16s, transform .16s;
+        }
+        .floward-card-control:hover {
+            background: #fff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, .13);
+            transform: translateY(-1px);
+        }
+        .floward-card-control:focus-visible {
+            outline: 2px solid #00313C;
+            outline-offset: 3px;
+        }
+        .floward-card-control svg { width: 17px; height: 17px; }
+        .floward-card-favorite { inset-block-start: 10px; inset-inline-end: 10px; }
+        .floward-card-favorite[aria-pressed="true"] { color: #7d3e48; }
+        .floward-card-favorite[aria-pressed="true"] svg { fill: currentColor; }
+        .floward-gallery-arrow {
+            top: 50%;
+            width: 32px;
+            height: 32px;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-50%);
+        }
+        .floward-gallery-arrow:hover { transform: translateY(-50%) translateY(-1px); }
+        .floward-gallery-arrow:focus-visible { opacity: 1; pointer-events: auto; }
+        .floward-gallery-previous { inset-inline-start: 9px; }
+        .floward-gallery-next { inset-inline-end: 9px; }
+        .floward-item-img[dir="rtl"] .floward-gallery-arrow svg { transform: scaleX(-1); }
+        .floward-item-card:hover .floward-gallery-arrow,
+        .floward-item-card:focus-within .floward-gallery-arrow {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .floward-gallery-dots {
+            position: absolute;
+            z-index: 3;
+            inset-inline: 0;
+            inset-block-end: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            pointer-events: none;
+        }
+        .floward-gallery-dot {
+            display: grid;
+            place-items: center;
+            width: 13px;
+            height: 18px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            pointer-events: auto;
+        }
+        .floward-gallery-dot::before {
+            content: "";
+            display: block;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .7);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+            transition: width .16s, border-radius .16s, background .16s;
+        }
+        .floward-gallery-dot.is-active::before {
+            width: 10px;
+            border-radius: 5px;
+            background: #fff;
+        }
+        .floward-gallery-dot:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+        .floward-item-name-link { display: block; color: inherit; text-decoration: none; }
+        .floward-item-name-link:focus-visible { outline: 2px solid #00313C; outline-offset: 2px; }
+        @media (hover: none) {
+            .floward-item-card .floward-gallery-arrow { opacity: 1; pointer-events: auto; }
         }
         .floward-item-name {
             font-size: 14px;
@@ -730,10 +833,64 @@
       return window.LorinI18n ? window.LorinI18n.t(key) : key;
     }
 
+    function homeTextFormat(key, values) {
+      return Object.keys(values).reduce((text, name) => text.replace('{' + name + '}', String(values[name])), homeText(key));
+    }
+
     function escapeHomeHtml(value) {
       return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       })[character]);
+    }
+
+    function homeGalleryImageUrl(image) {
+      if (typeof image === 'string') return image.trim();
+      if (!image || typeof image !== 'object') return '';
+      return String(image.image_url || image.url || image.src || '').trim();
+    }
+
+    function homeProductGalleryImages(product, relatedImages) {
+      const candidates = Array.isArray(relatedImages) ? relatedImages.slice() : [];
+      ['gallery_images', 'image_urls', 'images', 'gallery'].forEach(key => {
+        if (Array.isArray(product[key])) candidates.push(...product[key]);
+      });
+      candidates.push(product.image_url, product.image);
+      const images = candidates.map(homeGalleryImageUrl).filter(Boolean);
+      const uniqueImages = images.filter((image, index) => images.indexOf(image) === index);
+      return uniqueImages.length ? uniqueImages : ['placeholder.jpg'];
+    }
+
+    function toggleHomeProductFavorite(event, button) {
+      event.preventDefault();
+      event.stopPropagation();
+      const isFavorite = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(isFavorite));
+    }
+
+    function setHomeProductCardImage(event, control, requestedIndex) {
+      event.preventDefault();
+      event.stopPropagation();
+      const frame = control.closest('.floward-item-img');
+      if (!frame) return;
+      const images = JSON.parse(frame.dataset.galleryImages || '[]');
+      if (images.length < 2) return;
+
+      const index = ((requestedIndex % images.length) + images.length) % images.length;
+      frame.dataset.activeIndex = String(index);
+      const image = frame.querySelector('.floward-item-image-link img');
+      if (image) image.src = images[index];
+      frame.querySelectorAll('.floward-gallery-dot').forEach((dot, dotIndex) => {
+        const active = dotIndex === index;
+        dot.classList.toggle('is-active', active);
+        dot.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    function cycleHomeProductCardImage(event, control, direction) {
+      const frame = control.closest('.floward-item-img');
+      if (!frame) return;
+      const index = Number(frame.dataset.activeIndex) || 0;
+      setHomeProductCardImage(event, control, index + direction);
     }
 
     const homeCuratedKeys = {
@@ -979,13 +1136,11 @@
 
         allStoreProducts = (products || []).map(p => {
             const prodImgs = (allImages || []).filter(img => String(img.product_id) === String(p.id));
-            let firstImg = 'placeholder.jpg';
-            if (prodImgs.length > 0) {
-                firstImg = prodImgs[0].image_url || prodImgs[0].url || 'placeholder.jpg';
-            }
+            const galleryImages = homeProductGalleryImages(p, prodImgs);
             return {
                 ...p,
-                image_url: firstImg
+                image_url: galleryImages[0],
+                gallery_images: galleryImages
             };
         });
 
@@ -1007,15 +1162,44 @@
 
             if (filtered.length === 0) return '';
 
-            const itemsHtml = filtered.map(p => `
-                <a href="product.html?slug=${encodeURIComponent(p.slug || '')}" class="floward-item-card">
-                    <div class="floward-item-img">
-                        <img src="${escapeHomeHtml(p.image_url)}" alt="${escapeHomeHtml(homeLocalizedText(p, 'name'))}">
-                    </div>
-                    <div class="floward-item-price">${escapeHomeHtml(homeMoney(p.price))}</div>
-                    <div class="floward-item-name">${escapeHomeHtml(homeLocalizedText(p, 'name'))}</div>
-                </a>
-            `).join('');
+            const itemsHtml = filtered.map(p => {
+                const productName = homeLocalizedText(p, 'name');
+                const productHref = `product.html?slug=${encodeURIComponent(p.slug || '')}`;
+                const galleryImages = p.gallery_images || [p.image_url];
+                const hasGallery = galleryImages.length > 1;
+                const galleryAttribute = escapeHomeHtml(JSON.stringify(galleryImages));
+                const direction = window.LorinI18n && window.LorinI18n.getLang() === 'ar' ? 'rtl' : 'ltr';
+                const galleryControls = hasGallery
+                    ? `<button type="button" class="floward-card-control floward-gallery-arrow floward-gallery-previous" onclick="cycleHomeProductCardImage(event, this, -1)" aria-label="${escapeHomeHtml(homeText('home_product_previous_image'))}" title="${escapeHomeHtml(homeText('home_product_previous_image'))}" data-i18n-aria-label="home_product_previous_image" data-i18n-title="home_product_previous_image">
+                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                       </button>
+                       <button type="button" class="floward-card-control floward-gallery-arrow floward-gallery-next" onclick="cycleHomeProductCardImage(event, this, 1)" aria-label="${escapeHomeHtml(homeText('home_product_next_image'))}" title="${escapeHomeHtml(homeText('home_product_next_image'))}" data-i18n-aria-label="home_product_next_image" data-i18n-title="home_product_next_image">
+                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                       </button>
+                       <div class="floward-gallery-dots">${galleryImages.map((_, index) => {
+                           const indicatorLabel = escapeHomeHtml(homeTextFormat('home_product_show_image', { index: index + 1, total: galleryImages.length }));
+                           const active = index === 0;
+                           return `<button type="button" class="floward-gallery-dot${active ? ' is-active' : ''}" onclick="setHomeProductCardImage(event, this, ${index})" aria-label="${indicatorLabel}" title="${indicatorLabel}" aria-pressed="${active}"></button>`;
+                       }).join('')}</div>`
+                    : '';
+
+                return `
+                    <article class="floward-item-card">
+                        <div class="floward-item-img" dir="${direction}" data-gallery-images="${galleryAttribute}" data-active-index="0">
+                            <a href="${productHref}" class="floward-item-image-link" aria-label="${escapeHomeHtml(productName)}" title="${escapeHomeHtml(productName)}">
+                                <img src="${escapeHomeHtml(p.image_url)}" alt="${escapeHomeHtml(productName)}" onerror="this.onerror=null;this.src='placeholder.jpg'">
+                            </a>
+                            <button type="button" class="floward-card-control floward-card-favorite" onclick="toggleHomeProductFavorite(event, this)" aria-pressed="false" aria-label="${escapeHomeHtml(homeText('home_product_favorite_toggle'))}" title="${escapeHomeHtml(homeText('home_product_favorite_toggle'))}" data-i18n-aria-label="home_product_favorite_toggle" data-i18n-title="home_product_favorite_toggle">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+                            </button>
+                            ${galleryControls}
+                        </div>
+                        <div class="floward-item-price">${escapeHomeHtml(homeMoney(p.price))}</div>
+                        <a href="${productHref}" class="floward-item-name-link" dir="auto" title="${escapeHomeHtml(productName)}">
+                            <div class="floward-item-name">${escapeHomeHtml(productName)}</div>
+                        </a>
+                    </article>`;
+            }).join('');
 
             return `
                 <div class="floward-section-box">
