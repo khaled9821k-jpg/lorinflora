@@ -4,6 +4,7 @@
     <link rel="stylesheet" href="lorin-notifications.css">
     <link rel="stylesheet" href="lorin-cart-popover.css">
     <link rel="stylesheet" href="lorin-i18n.css">
+    <link rel="stylesheet" href="lorin-navigation.css">
     <script src="lorin-notifications.js"></script>
  <script src="lorin-preloader.js"></script> 
     <meta charset="UTF-8">
@@ -732,7 +733,7 @@
 <header class="header-wrapper color-scheme">
   <div class="header header--floward-style page-width">
     <div class="floward-left-group">
-      <button type="button" class="floward-btn-link" id="btn-trigger-menu">
+      <button type="button" class="floward-btn-link lorin-nav-trigger" id="btn-trigger-menu" data-lorin-menu-trigger>
         <svg class="floward-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
         <span data-i18n="nav_menu">Menu</span>
       </button>
@@ -1202,7 +1203,7 @@
             }).join('');
 
             return `
-                <div class="floward-section-box">
+                <div class="floward-section-box" id="home-section-${escapeHomeHtml(sec.id)}">
                     <div class="floward-section-top">
                         <h2 class="floward-sec-title" style="color: ${sec.title_color || '#07515b'}; font-family: ${sec.title_font || '"Cormorant Garamond", Georgia, serif'}; font-size: ${sec.title_size || '34px'};">${escapeHomeHtml(homeLocalizedText(sec, 'section_title'))}</h2>
                         <a href="category.html?name=${encodeURIComponent(sec.category_filter)}" class="floward-sec-btn">${escapeHomeHtml(homeLocalizedText(sec, 'button_text', 'home_choose_gifts'))}</a>
@@ -1213,6 +1214,20 @@
                 </div>
             `;
         }).join('');
+
+        let requestedSectionId = '';
+        try {
+            requestedSectionId = decodeURIComponent(window.location.hash.slice(1));
+        } catch (_) {
+            requestedSectionId = '';
+        }
+        if (requestedSectionId.indexOf('home-section-') === 0) {
+            const requestedSection = document.getElementById(requestedSectionId);
+            if (requestedSection) {
+                window.requestAnimationFrame(() => requestedSection.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+                window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+        }
     }
 
     async function loadSiteSettings() {
@@ -1444,5 +1459,6 @@
   </div>
 </footer>
 
+<script src="lorin-navigation.js"></script>
 </body>
 </html>

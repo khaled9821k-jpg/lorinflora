@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#FBF8F1">
   <link rel="icon" type="image/png" href="https://dptincirgzfwrlrpxajl.supabase.co/storage/v1/object/public/store-assets/WhatsApp_Image_nn_2x.png">
   <link rel="stylesheet" href="lorin-i18n.css">
+  <link rel="stylesheet" href="lorin-navigation.css">
   <script src="lorin-i18n.js"></script>
   <title>Track your order | Lorin</title>
   <style>
@@ -293,6 +294,10 @@
   <header class="topbar">
     <a class="brand" href="index.html" aria-label="Lorin">LORIN</a>
     <nav class="top-actions" aria-label="Page actions" data-i18n-aria-label="tracker_page_actions">
+      <button class="lorin-nav-trigger track-menu-trigger" type="button" data-lorin-menu-trigger aria-controls="box-menu-drawer" aria-expanded="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        <span data-i18n="nav_menu">Menu</span>
+      </button>
       <a class="back-link" id="back-to-store" href="index.html" data-i18n="tracker_back">Back to Store</a>
       <div class="currency-toggle" role="group" data-i18n-aria-label="currency_switch_aria">
         <button type="button" data-currency-option="JOD" aria-pressed="true">JOD</button>
@@ -833,5 +838,6 @@
       }
     })();
   </script>
+<script src="lorin-navigation.js"></script>
 </body>
 </html>
