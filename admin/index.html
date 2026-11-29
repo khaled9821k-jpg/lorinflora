@@ -2022,43 +2022,105 @@
       const grid = document.getElementById('admin-sortable-images-grid');
       if (!grid || typeof Sortable === 'undefined') return;
       if (grid._sortable) grid._sortable.destroy();
-      grid._sortable = Sortable.create(grid, { animation: 150, ghostClass: 'sortable-ghost' });
+      grid._sortable = Sortable.create(grid, {
+        animation: 150,
+        draggable: '.image-card',
+        filter: 'button',
+        preventOnFilter: false,
+        ghostClass: 'sortable-ghost',
+        chosenClass: 'sortable-chosen',
+        delay: 120,
+        delayOnTouchOnly: true,
+        touchStartThreshold: 4,
+        onEnd: () => {
+          syncImagesOrderFromDom();
+          renderProductImagesManager(editingProductImages);
+        }
+      });
+    }
+
+    function syncImagesOrderFromDom() {
+      const ids = Array.from(document.querySelectorAll('#admin-sortable-images-grid .image-card')).map(c => String(c.dataset.imgId));
+      const byId = new Map(editingProductImages.map(i => [String(i.id), i]));
+      const ordered = ids.map(id => byId.get(id)).filter(Boolean);
+      editingProductImages.forEach(i => { if (!ids.includes(String(i.id))) ordered.push(i); });
+      editingProductImages = ordered;
     }
 
     function renderProductImagesManager(images = []) {
       const wrapper = document.getElementById('product-images-manager-wrapper');
       const grid = document.getElementById('admin-sortable-images-grid');
-      editingProductImages = images;
-      if (!images.length) {
+      editingProductImages = images.slice();
+      if (!editingProductImages.length) {
         wrapper.classList.add('hidden');
         grid.innerHTML = '';
         return;
       }
       wrapper.classList.remove('hidden');
-      grid.innerHTML = images.map((img, idx) => `
-        <div class="image-card relative bg-white border rounded-lg p-1.5 shadow-sm" data-img-id="${escapeHtml(img.id)}">
-          <img src="${escapeHtml(img.image_url)}" class="w-full h-20 object-cover rounded" alt="">
-          <span class="absolute top-2 right-2 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded font-bold">${idx === 0 ? 'رئيسية' : '#' + (idx + 1)}</span>
-          <button type="button" onclick="deleteProductImage('${escapeHtml(img.id)}')" class="mt-1 w-full bg-red-50 text-red-600 hover:bg-red-100 text-[10px] font-bold py-0.5 rounded">حذف</button>
-        </div>`).join('');
+      const last = editingProductImages.length - 1;
+      const btn = 'flex-1 bg-gray-100 text-gray-700 hover:bg-gray-200 text-[11px] font-bold py-1 rounded disabled:opacity-40 disabled:cursor-not-allowed';
+      grid.innerHTML = editingProductImages.map((img, idx) => {
+        const id = escapeHtml(img.id);
+        return `
+        <div class="image-card relative bg-white border rounded-lg p-1.5 shadow-sm ${idx === 0 ? 'border-emerald-500 ring-1 ring-emerald-500' : ''}" data-img-id="${id}">
+          <img src="${escapeHtml(img.image_url)}" class="w-full h-20 object-cover rounded pointer-events-none select-none" alt="" draggable="false">
+          <span class="absolute top-2 right-2 ${idx === 0 ? 'bg-emerald-600' : 'bg-black/70'} text-white text-[10px] px-1.5 py-0.5 rounded font-bold">${idx === 0 ? 'صورة رئيسية' : '#' + (idx + 1)}</span>
+          <div class="flex gap-1 mt-1">
+            <button type="button" onclick="moveProductImage('${id}', -1)" class="${btn}" aria-label="نقل للأمام" title="نقل للأمام" ${idx === 0 ? 'disabled' : ''}>&uarr;</button>
+            <button type="button" onclick="moveProductImage('${id}', 1)" class="${btn}" aria-label="نقل للخلف" title="نقل للخلف" ${idx === last ? 'disabled' : ''}>&darr;</button>
+          </div>
+          <button type="button" onclick="setPrimaryProductImage('${id}')" class="mt-1 w-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[10px] font-bold py-0.5 rounded disabled:opacity-40 disabled:cursor-not-allowed" ${idx === 0 ? 'disabled' : ''}>تعيين كصورة رئيسية</button>
+          <button type="button" onclick="deleteProductImage('${id}')" class="mt-1 w-full bg-red-50 text-red-600 hover:bg-red-100 text-[10px] font-bold py-0.5 rounded">حذف</button>
+        </div>`;
+      }).join('');
       initSortableImages();
+    }
+
+    function moveProductImage(imgId, delta) {
+      const from = editingProductImages.findIndex(i => String(i.id) === String(imgId));
+      const to = from + delta;
+      if (from < 0 || to < 0 || to >= editingProductImages.length) return;
+      const [item] = editingProductImages.splice(from, 1);
+      editingProductImages.splice(to, 0, item);
+      renderProductImagesManager(editingProductImages);
+    }
+
+    function setPrimaryProductImage(imgId) {
+      const from = editingProductImages.findIndex(i => String(i.id) === String(imgId));
+      if (from <= 0) return;
+      const [item] = editingProductImages.splice(from, 1);
+      editingProductImages.unshift(item);
+      renderProductImagesManager(editingProductImages);
+    }
+
+    // Rewrites sort_order as 0..n-1 following the current array order; only changed rows are updated.
+    async function persistImageOrder() {
+      for (let i = 0; i < editingProductImages.length; i++) {
+        const img = editingProductImages[i];
+        if (Number(img.sort_order) === i) continue;
+        const { error } = await supabaseClient.from('product_images').update({ sort_order: i }).eq('id', img.id);
+        if (error) throw error;
+        img.sort_order = i;
+      }
     }
 
     async function deleteProductImage(imgId) {
       const { error } = await supabaseClient.from('product_images').delete().eq('id', imgId);
       if (error) return showToast(friendlyError(error), 'error');
       editingProductImages = editingProductImages.filter(i => String(i.id) !== String(imgId));
+      try {
+        await persistImageOrder();
+      } catch (err) {
+        showToast('تعذر تحديث ترتيب الصور: ' + friendlyError(err), 'error');
+      }
       renderProductImagesManager(editingProductImages);
+      await fetchAdminProducts();
       showToast('تم حذف الصورة');
     }
 
     async function saveImagesNewOrder() {
       try {
-        const cards = Array.from(document.querySelectorAll('#admin-sortable-images-grid .image-card'));
-        for (let i = 0; i < cards.length; i++) {
-          const { error } = await supabaseClient.from('product_images').update({ sort_order: i + 1 }).eq('id', cards[i].dataset.imgId);
-          if (error) throw error;
-        }
+        await persistImageOrder();
         const prodId = document.getElementById('product-id').value;
         await fetchAdminProducts();
         const refreshed = currentProducts.find(p => String(p.id) === String(prodId));
@@ -2066,7 +2128,7 @@
         refreshStorePreview(false);
         showToast('تم حفظ ترتيب الصور بنجاح');
       } catch (err) {
-        showToast(friendlyError(err), 'error');
+        showToast('فشل حفظ ترتيب الصور في product_images: ' + friendlyError(err), 'error');
       }
     }
 
@@ -2192,9 +2254,18 @@
           savedId = data.id;
         }
 
+        if (prodId) {
+          try {
+            syncImagesOrderFromDom();
+            await persistImageOrder();
+          } catch (orderErr) {
+            throw new Error('فشل حفظ ترتيب الصور في جدول product_images: ' + friendlyError(orderErr));
+          }
+        }
+
         if (uploadedUrls.length) {
-          const startOrder = editingProductImages.length;
-          const imgRows = uploadedUrls.map((url, idx) => ({ product_id: savedId, image_url: url, sort_order: startOrder + idx + 1 }));
+          const startOrder = prodId ? editingProductImages.length : 0;
+          const imgRows = uploadedUrls.map((url, idx) => ({ product_id: savedId, image_url: url, sort_order: startOrder + idx }));
           const { error: imgErr } = await supabaseClient.from('product_images').insert(imgRows);
           if (imgErr) {
             document.getElementById('product-id').value = savedId;
