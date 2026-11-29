@@ -871,16 +871,11 @@
     function homeGalleryImageUrl(image) {
       if (typeof image === 'string') return image.trim();
       if (!image || typeof image !== 'object') return '';
-      return String(image.image_url || image.url || image.src || '').trim();
+      return String(image.image_url || '').trim();
     }
 
-    function homeProductGalleryImages(product, relatedImages) {
-      const candidates = Array.isArray(relatedImages) ? relatedImages.slice() : [];
-      ['gallery_images', 'image_urls', 'images', 'gallery'].forEach(key => {
-        if (Array.isArray(product[key])) candidates.push(...product[key]);
-      });
-      candidates.push(product.image_url, product.image);
-      const images = candidates.map(homeGalleryImageUrl).filter(Boolean);
+    function homeProductGalleryImages(relatedImages) {
+      const images = (Array.isArray(relatedImages) ? relatedImages : []).map(homeGalleryImageUrl).filter(Boolean);
       const uniqueImages = images.filter((image, index) => images.indexOf(image) === index);
       return uniqueImages.length ? uniqueImages : ['placeholder.jpg'];
     }
@@ -1160,8 +1155,10 @@
         ]);
 
         allStoreProducts = (products || []).map(p => {
-            const prodImgs = (allImages || []).filter(img => String(img.product_id) === String(p.id));
-            const galleryImages = homeProductGalleryImages(p, prodImgs);
+            const prodImgs = (allImages || [])
+                .filter(img => String(img.product_id) === String(p.id))
+                .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
+            const galleryImages = homeProductGalleryImages(prodImgs);
             return {
                 ...p,
                 image_url: galleryImages[0],

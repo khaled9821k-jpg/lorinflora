@@ -1960,6 +1960,7 @@
 
       let imgRes = await supabaseClient.from('product_images').select('*').order('sort_order', { ascending: true });
       if (imgRes.error) imgRes = await supabaseClient.from('product_images').select('*');
+      if (imgRes.error) showToast('تعذر تحميل صور المنتجات: ' + friendlyError(imgRes.error), 'error');
       const images = (imgRes.data || []).slice().sort((a, b) => imageSortKey(a) - imageSortKey(b));
 
       const imagesByProduct = {};
@@ -1987,7 +1988,7 @@
         return;
       }
       tbody.innerHTML = list.map(p => {
-        const thumb = p.product_images?.[0]?.image_url || p.image_url || PLACEHOLDER_IMG;
+        const thumb = p.product_images?.[0]?.image_url || PLACEHOLDER_IMG;
         return `
           <tr class="hover:bg-gray-50">
             <td class="p-3"><img src="${escapeHtml(thumb)}" class="w-11 h-11 object-cover rounded-lg border" alt=""></td>
@@ -2059,13 +2060,6 @@
           if (error) throw error;
         }
         const prodId = document.getElementById('product-id').value;
-        if (prodId && cards.length) {
-          const firstImg = editingProductImages.find(x => String(x.id) === String(cards[0].dataset.imgId));
-          if (firstImg) {
-            const { error } = await supabaseClient.from('products').update({ image_url: firstImg.image_url }).eq('id', prodId);
-            if (error) throw error;
-          }
-        }
         await fetchAdminProducts();
         const refreshed = currentProducts.find(p => String(p.id) === String(prodId));
         if (refreshed) renderProductImagesManager(refreshed.product_images || []);
@@ -2177,14 +2171,11 @@
         const uploadedUrls = [];
         for (const f of files) uploadedUrls.push(await uploadFileToBucket('products', f));
 
-        const primaryImage = editingProductImages[0]?.image_url || uploadedUrls[0] || PLACEHOLDER_IMG;
-
         const { groups, flat } = collectCustomization();
         const hasGroups = Object.keys(groups).length > 0;
 
         const payload = {
           name, price, slug, description, category,
-          image_url: primaryImage,
           is_hidden,
           has_customization: has_customization && hasGroups,
           has_fbt,
@@ -2205,7 +2196,11 @@
           const startOrder = editingProductImages.length;
           const imgRows = uploadedUrls.map((url, idx) => ({ product_id: savedId, image_url: url, sort_order: startOrder + idx + 1 }));
           const { error: imgErr } = await supabaseClient.from('product_images').insert(imgRows);
-          if (imgErr) throw imgErr;
+          if (imgErr) {
+            document.getElementById('product-id').value = savedId;
+            await fetchAdminProducts();
+            throw new Error('تم حفظ المنتج لكن فشل حفظ الصور في جدول product_images: ' + friendlyError(imgErr));
+          }
         }
 
         try {

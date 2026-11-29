@@ -28,10 +28,18 @@ async function fetchProductDetails() {
             return;
         }
 
+        const { data: imgRows } = await supabaseClient
+            .from('product_images')
+            .select('image_url')
+            .eq('product_id', product.id)
+            .order('sort_order', { ascending: true })
+            .limit(1);
+        const primaryImage = (imgRows && imgRows[0] && imgRows[0].image_url) || 'placeholder.jpg';
+
         container.innerHTML = `
             <div class="product-section" style="display: flex; flex-wrap: wrap; gap: 40px; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-top: 30px;">
                 <div class="product-image-container" style="flex: 1; min-width: 300px;">
-                    <img src="${product.image_url || 'placeholder.jpg'}" alt="${product.name}" style="width: 100%; border-radius: 8px; object-fit: cover;">
+                    <img src="${primaryImage}" alt="${product.name}" style="width: 100%; border-radius: 8px; object-fit: cover;">
                 </div>
                 <div class="product-info-container" style="flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 20px;">
                     <h1 class="product-title" style="font-size: 28px; color: #2c3e50; margin: 0;">${product.name}</h1>

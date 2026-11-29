@@ -2380,7 +2380,13 @@
       if (!supabaseClient) throw new Error('Supabase client not available');
       const { data, error } = await supabaseClient.from('products').select('*');
       if (error) throw error;
-      allStoreProducts = Array.isArray(data) ? data : [];
+      const { data: imgRows } = await supabaseClient.from('product_images').select('*').order('sort_order', { ascending: true });
+      const firstImageByProduct = {};
+      (imgRows || []).forEach(r => {
+        const key = String(r.product_id);
+        if (!firstImageByProduct[key] && r.image_url) firstImageByProduct[key] = r.image_url;
+      });
+      allStoreProducts = (Array.isArray(data) ? data : []).map(p => ({ ...p, image_url: firstImageByProduct[String(p.id)] || '' }));
     } catch (e) {
       allStoreProducts = [];
       console.warn('Product search/catalog using fallback: ' + errMsg(e));

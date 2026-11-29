@@ -329,7 +329,7 @@
             const prodImgs = (allImages || []).filter(img => String(img.product_id) === String(p.id));
             let firstImg = 'placeholder.jpg';
             if (prodImgs.length > 0) {
-                firstImg = prodImgs[0].image_url || prodImgs[0].url || 'placeholder.jpg';
+                firstImg = prodImgs[0].image_url || 'placeholder.jpg';
             }
             return { ...p, image_url: firstImg };
         });
