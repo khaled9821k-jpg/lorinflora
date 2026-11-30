@@ -36,15 +36,25 @@ async function fetchProductDetails() {
             .limit(1);
         const primaryImage = (imgRows && imgRows[0] && imgRows[0].image_url) || 'placeholder.jpg';
 
+        const productName = window.LorinI18n && window.LorinI18n.pickProduct
+            ? window.LorinI18n.pickProduct(product, 'name')
+            : product.name || '';
+        const productDescription = window.LorinI18n && window.LorinI18n.pickProduct
+            ? window.LorinI18n.pickProduct(product, 'description')
+            : product.description || '';
+        const productPrice = window.LorinCurrency
+            ? window.LorinCurrency.format(product.price)
+            : `JOD ${Number(product.price || 0).toFixed(2)}`;
+
         container.innerHTML = `
             <div class="product-section" style="display: flex; flex-wrap: wrap; gap: 40px; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-top: 30px;">
                 <div class="product-image-container" style="flex: 1; min-width: 300px;">
-                    <img src="${primaryImage}" alt="${product.name}" style="width: 100%; border-radius: 8px; object-fit: cover;">
+                    <img src="${primaryImage}" alt="${productName}" style="width: 100%; border-radius: 8px; object-fit: cover;">
                 </div>
                 <div class="product-info-container" style="flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 20px;">
-                    <h1 class="product-title" style="font-size: 28px; color: #2c3e50; margin: 0;">${product.name}</h1>
-                    <div class="product-price" style="font-size: 24px; color: #e74c3c; font-weight: bold;">${product.price} دينار</div>
-                    <div class="product-description" style="font-size: 16px; color: #666; line-height: 1.6;">${product.description || 'لا يوجد وصف متاح لهذا المنتج حالياً.'}</div>
+                    <h1 class="product-title" style="font-size: 28px; color: #2c3e50; margin: 0;">${productName}</h1>
+                    <div class="product-price" style="font-size: 24px; color: #e74c3c; font-weight: bold;">${productPrice}</div>
+                    <div class="product-description" style="font-size: 16px; color: #666; line-height: 1.6;">${productDescription}</div>
                     <button class="add-to-cart-btn" onclick="addToCart(${product.id})" style="background: #27ae60; color: white; border: none; padding: 12px 25px; font-size: 18px; border-radius: 6px; cursor: pointer; width: fit-content;">أضف إلى السلة</button>
                 </div>
             </div>

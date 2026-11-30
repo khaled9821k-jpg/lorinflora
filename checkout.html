@@ -2095,9 +2095,9 @@
         const lineTotal = checkoutMoney(Number(item.price || 0) * qty);
         return `
           <div class="flex items-center gap-3 text-xs border-b border-gray-100 pb-3">
-            <img src="${item.image_url || 'https://via.placeholder.com/80'}" alt="${window.LorinI18n.pick(item, 'name') || t('tracker_placeholder_item', 'Product')}" class="w-14 h-14 object-cover rounded-lg flex-shrink-0 border border-gray-100">
+            <img src="${item.image_url || 'https://via.placeholder.com/80'}" alt="${window.LorinI18n.pickProduct(item, 'name') || t('tracker_placeholder_item', 'Product')}" class="w-14 h-14 object-cover rounded-lg flex-shrink-0 border border-gray-100">
             <div class="flex-1 min-w-0">
-              <div class="font-bold text-gray-900 truncate">${window.LorinI18n.pick(item, 'name') || t('tracker_placeholder_item', 'Product')}</div>
+              <div class="font-bold text-gray-900 truncate">${window.LorinI18n.pickProduct(item, 'name') || t('tracker_placeholder_item', 'Product')}</div>
             <div class="text-[11px] text-gray-400 mt-0.5">${selectedSlotType === 'express'
               ? mapText('express_delivery', 'Express Delivery', 'توصيل سريع')
               : mapText('standard_scheduled_delivery', 'Same-Day / Scheduled Delivery', 'توصيل في نفس اليوم أو تاريخ محدد')}</div>
@@ -2709,7 +2709,7 @@
         const quantity = Math.max(1, Math.floor(Number(item.quantity) || 1));
         const unitPrice = Number(item.price || 0);
         return {
-          name: window.LorinI18n.pick(item, 'name') || String(item.name || item.product_name || 'Product'),
+          name: window.LorinI18n.pickProduct(item, 'name'),
           name_ar: String(item.name_ar || ''),
           description_ar: String(item.description_ar || ''),
           category_ar: String(item.category_ar || ''),
@@ -2957,7 +2957,7 @@
       status: 'confirmed',
       created_at: orderRecord.created_at,
       items: cart.map((item) => ({
-        name: String(item.name || item.product_name || 'Product'),
+        name: window.LorinI18n.pickProduct(item, 'name'),
         name_ar: String(item.name_ar || ''),
         description_ar: String(item.description_ar || ''),
         category_ar: String(item.category_ar || ''),

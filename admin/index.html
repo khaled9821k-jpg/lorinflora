@@ -447,15 +447,22 @@
           <form id="product-form" class="space-y-4">
             <input type="hidden" id="product-id">
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div><label class="sp-label">اسم المنتج</label><input type="text" id="product-name" required oninput="autoGenerateSlug()" class="sp-input"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div><label class="sp-label">اسم المنتج بالإنجليزية</label><input type="text" id="product-name" required oninput="autoGenerateSlug()" class="sp-input"></div>
+              <div><label class="sp-label">اسم المنتج بالعربية</label><input type="text" id="product-name-ar" dir="rtl" class="sp-input"></div>
               <div><label class="sp-label">السعر الأساسي (JOD)</label><input type="number" step="0.01" min="0" id="product-price" required class="sp-input"></div>
               <div><label class="sp-label">رابط المنتج (Slug)</label><input type="text" id="product-slug" placeholder="auto-generated-slug" class="sp-input font-mono text-xs" dir="ltr"></div>
             </div>
 
-            <div>
-              <label class="sp-label">وصف المنتج (Description)</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+              <label class="sp-label">وصف المنتج بالإنجليزية</label>
               <textarea id="product-desc" rows="3" placeholder="اكتب وصف المنتج التفصيلي هنا..." class="sp-input"></textarea>
+              </div>
+              <div>
+                <label class="sp-label">وصف المنتج بالعربية</label>
+                <textarea id="product-desc-ar" rows="3" dir="rtl" placeholder="اكتب وصف المنتج باللغة العربية..." class="sp-input"></textarea>
+              </div>
             </div>
 
             <div class="relative">
@@ -2140,9 +2147,11 @@
       resetProductForm(true);
       document.getElementById('product-id').value = prod.id;
       document.getElementById('product-name').value = prod.name || '';
+      document.getElementById('product-name-ar').value = prod.name_ar || '';
       document.getElementById('product-price').value = prod.price || '';
       document.getElementById('product-slug').value = prod.slug || '';
       document.getElementById('product-desc').value = prod.description || '';
+      document.getElementById('product-desc-ar').value = prod.description_ar || '';
       document.getElementById('product-is-hidden').checked = Boolean(prod.is_hidden);
       document.getElementById('product-has-customization').checked = Boolean(prod.has_customization);
       document.getElementById('product-has-fbt').checked = Boolean(prod.has_fbt);
@@ -2224,6 +2233,8 @@
         const price = Math.max(0, parseFloat(document.getElementById('product-price').value) || 0);
         const slug = document.getElementById('product-slug').value.trim() || slugify(name);
         const description = document.getElementById('product-desc').value.trim();
+        const name_ar = document.getElementById('product-name-ar').value.trim() || null;
+        const description_ar = document.getElementById('product-desc-ar').value.trim() || null;
         const category = document.getElementById('product-category').value.trim();
         const is_hidden = document.getElementById('product-is-hidden').checked;
         const has_customization = document.getElementById('product-has-customization').checked;
@@ -2237,7 +2248,7 @@
         const hasGroups = Object.keys(groups).length > 0;
 
         const payload = {
-          name, price, slug, description, category,
+          name, name_ar, price, slug, description, description_ar, category,
           is_hidden,
           has_customization: has_customization && hasGroups,
           has_fbt,

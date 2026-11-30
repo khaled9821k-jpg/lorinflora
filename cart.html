@@ -901,6 +901,11 @@
       : value;
   }
   function cartField(item, field) {
+    if (field === 'name' || field === 'description') {
+      return window.LorinI18n && window.LorinI18n.pickProduct
+        ? window.LorinI18n.pickProduct(item, field)
+        : (item && item[field]) || '';
+    }
     return window.LorinI18n ? window.LorinI18n.pick(item, field) : (item && item[field]) || '';
   }
   function cartTextFormat(key, fallback, values) {

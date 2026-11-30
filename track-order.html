@@ -597,7 +597,7 @@
             ? Number(item.total_price)
             : Number(item && item.price || 0) * quantity;
         return {
-          name: window.LorinI18n.pick(item, 'name') || String((item && (item.name || item.product_name || item.title)) || t('placeholderItem')),
+          name: window.LorinI18n.pickProduct(item, 'name') || t('placeholderItem'),
           quantity,
           total: Number.isFinite(total) ? total : 0
         };

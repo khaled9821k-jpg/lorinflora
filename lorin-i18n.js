@@ -82,14 +82,6 @@
       home_category_womens_gifting: 'هدايا نسائية',
       home_category_all_flowers: 'جميع الزهور',
       home_category_view_all: 'عرض الكل',
-      home_product_pastel_grace_flower_vase: 'مزهرية أناقة الباستيل',
-      home_product_lorin_jumilia_romance_box: 'صندوق لورين جوميليا الرومانسي',
-      home_product_eternal_love_heart_box: 'صندوق قلب الحب الأبدي مع الأوركيد',
-      home_product_enchanting_flower_garden_bowl: 'وعاء حديقة الزهور الساحر',
-      home_product_classic_romance_rose_basket: 'سلة ورود كلاسيكية بطابع رومانسي',
-      home_product_red_roses_glass_bowl_vase: 'مزهرية زجاجية بالورود الحمراء',
-      home_product_lorin_double_chocolate_cake: 'كعكة لورين بالشوكولاتة المزدوجة',
-      home_product_100_red_roses_bouquet: 'باقة من 100 وردة حمراء',
       checkout_title: 'إتمام الطلب | Lorin',
       cart_title: 'سلة المشتريات | Lorin',
       category_label: 'التصنيف',
@@ -362,7 +354,6 @@
       product_missing_id: 'لم يُحدَّد المنتج المطلوب.',
       product_not_found: 'هذا المنتج غير متاح حالياً.',
       product_load_error: 'تعذر تحميل تفاصيل المنتج. يرجى المحاولة لاحقاً.',
-      product_no_description: 'لا يتوفر وصف لهذا المنتج حالياً.',
       product_bundle_add: 'أضف المنتجين إلى السلة مقابل',
       product_upsell_empty: 'لا توجد منتجات مقترحة حالياً.',
       product_upsell_error: 'عذراً، حدث خطأ.',
@@ -655,14 +646,6 @@
       home_category_womens_gifting: "Women's Gifting",
       home_category_all_flowers: 'All Flowers',
       home_category_view_all: 'View All',
-      home_product_pastel_grace_flower_vase: 'Pastel Grace Flower Vase',
-      home_product_lorin_jumilia_romance_box: 'Lorin Jumilia Romance Box',
-      home_product_eternal_love_heart_box: 'Eternal Love Heart Box with Orchids',
-      home_product_enchanting_flower_garden_bowl: 'Enchanting Flower Garden Bowl',
-      home_product_classic_romance_rose_basket: 'Classic Romance Rose Basket',
-      home_product_red_roses_glass_bowl_vase: 'Red Roses Glass Bowl Vase',
-      home_product_lorin_double_chocolate_cake: 'Lorin Double Chocolate Cake',
-      home_product_100_red_roses_bouquet: '100 Red Roses Bouquet',
       checkout_title: 'Checkout | Lorin',
       cart_title: 'Your cart | Lorin',
       category_label: 'Category',
@@ -935,7 +918,6 @@
       product_missing_id: 'The requested product was not specified.',
       product_not_found: 'This product is currently unavailable.',
       product_load_error: 'Could not load product details. Please try again later.',
-      product_no_description: 'A description is not available for this product yet.',
       product_bundle_add: 'Add both items to cart for',
       product_upsell_empty: 'There are no recommended products right now.',
       product_upsell_error: 'Sorry, something went wrong.',
@@ -1211,6 +1193,18 @@
     return '';
   }
 
+  function pickProduct(item, field) {
+    if (!item || typeof item !== 'object' || (field !== 'name' && field !== 'description')) return '';
+    const english = item[field];
+    if (getLang() !== 'ar') return english == null ? '' : english;
+
+    const arabic = item[`${field}_ar`];
+    if (arabic !== null && arabic !== undefined && String(arabic).trim() !== '') {
+      return String(arabic).trim();
+    }
+    return english == null ? '' : english;
+  }
+
   function translateElement(el) {
     if (!(el instanceof Element)) return;
     const textKey = el.getAttribute('data-i18n');
@@ -1416,7 +1410,8 @@
     getLang,
     setLang,
     t,
-    pick
+    pick,
+    pickProduct
   };
 
 })();

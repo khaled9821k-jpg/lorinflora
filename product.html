@@ -348,21 +348,17 @@
     const productField = (item, field) => {
         if (!item || typeof item !== 'object' || typeof field !== 'string') return '';
 
+        if (field === 'name' || field === 'description') {
+            return window.LorinI18n && window.LorinI18n.pickProduct
+                ? window.LorinI18n.pickProduct(item, field)
+                : item[field] || '';
+        }
+
         const isArabic = window.LorinI18n && window.LorinI18n.getLang() === 'ar';
         const nonEmpty = (value) => value !== null && value !== undefined && String(value).trim() !== '';
         const findValue = (keys) => keys.map(key => item[key]).find(nonEmpty);
 
         if (isArabic) {
-            if (field === 'name') {
-                return findValue(['name_ar', 'nameAr', 'title_ar', 'titleAr'])
-                    || findValue(['name_en', 'nameEn', 'title_en', 'titleEn', 'name', 'title'])
-                    || '';
-            }
-            if (field === 'description') {
-                return findValue(['description_ar', 'descriptionAr', 'desc_ar', 'descAr'])
-                    || findValue(['description_en', 'descriptionEn', 'desc_en', 'descEn', 'description', 'desc'])
-                    || '';
-            }
             if (field === 'category') {
                 return findValue(['category_ar', 'categoryAr'])
                     || findValue(['category_en', 'categoryEn', 'category'])
@@ -370,16 +366,6 @@
             }
         }
 
-        if (field === 'name') {
-            return findValue(['name_en', 'nameEn', 'title_en', 'titleEn', 'name', 'title'])
-                || findValue(['name_ar', 'nameAr', 'title_ar', 'titleAr'])
-                || '';
-        }
-        if (field === 'description') {
-            return findValue(['description_en', 'descriptionEn', 'desc_en', 'descEn', 'description', 'desc'])
-                || findValue(['description_ar', 'descriptionAr', 'desc_ar', 'descAr'])
-                || '';
-        }
         if (field === 'category') {
             return findValue(['category_en', 'categoryEn', 'category'])
                 || findValue(['category_ar', 'categoryAr'])
@@ -390,12 +376,12 @@
 
     function applyProductLanguage() {
         if (!currentProduct) return;
-        const name = productField(currentProduct, 'name') || productText('tracker_placeholder_item', 'Product');
+        const name = productField(currentProduct, 'name');
         const category = productField(currentProduct, 'category');
         const description = productField(currentProduct, 'description');
         document.getElementById('page-title').textContent = `${name} | Lorin`;
         const metaDescription = document.getElementById('meta-description');
-        if (metaDescription) metaDescription.setAttribute('content', description || name);
+        if (metaDescription) metaDescription.setAttribute('content', description);
         document.getElementById('breadcrumb-name').textContent = name;
         if (category) document.getElementById('breadcrumb-cat').textContent = category;
         const title = document.querySelector('#product-details-container .product-title-text');
@@ -410,7 +396,7 @@
         const paymentLabel = document.querySelector('#product-details-container .payment-methods-box > span');
         if (paymentLabel) paymentLabel.textContent = productText('product_payment_methods', 'Available payment methods');
         const descriptionEl = document.getElementById('product-desc-content');
-        if (descriptionEl) descriptionEl.textContent = description || productText('product_no_description', 'A description is not available for this product yet.');
+        if (descriptionEl) descriptionEl.textContent = description;
         const customizationOptions = currentProduct.customization_options || {};
         document.querySelectorAll('#dynamic-customization-groups > div').forEach((groupElement) => {
             const groupName = groupElement.dataset.groupName;
@@ -485,11 +471,7 @@ LorinStoreSettings.applyProductSettings(lorinSettings);
             const descContainer = document.getElementById('product-desc-content');
             if (descContainer) {
                 const description = productField(product, 'description');
-                if (description && description.trim() !== '') {
-                    descContainer.textContent = description;
-                } else {
-                    descContainer.textContent = productText('product_no_description', 'A description is not available for this product yet.');
-                }
+                descContainer.textContent = description;
             }
 
             let images = [];
@@ -892,7 +874,18 @@ LorinStoreSettings.applyProductSettings(lorinSettings);
         let cart = getCart();
         let existing = cart.find(c => String(c.id) === String(item.id));
         if (existing) { existing.quantity += 1; }
-        else { cart.push({ id: item.id, name: item.name, price: parseFloat(item.price) || 0, image_url: item.image_url, quantity: 1 }); }
+        else {
+            cart.push({
+                id: item.id,
+                name: item.name,
+                name_ar: item.name_ar,
+                description_ar: item.description_ar,
+                category_ar: item.category_ar,
+                price: parseFloat(item.price) || 0,
+                image_url: item.image_url,
+                quantity: 1
+            });
+        }
         saveCart(cart);
         loadUpsellsForModal(currentProduct.id);
     }

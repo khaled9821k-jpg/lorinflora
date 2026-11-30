@@ -934,7 +934,7 @@
       },
       button_text: {
         'choose gifts now': 'home_choose_gifts'
-      },
+      }
       title: {
         'happy birthday': 'home_category_happy_birthday',
         'i love you': 'home_category_i_love_you',
@@ -960,17 +960,13 @@
         'all flowers': 'home_category_all_flowers',
         'view all': 'home_category_view_all'
       },
-      name: {
-        'pastel grace flower vase': 'home_product_pastel_grace_flower_vase',
-        'lorin jumilia romance box': 'home_product_lorin_jumilia_romance_box',
-        'eternal love heart box with orchids': 'home_product_eternal_love_heart_box',
-        'enchanting flower garden bowl': 'home_product_enchanting_flower_garden_bowl',
-        'classic romance rose basket': 'home_product_classic_romance_rose_basket',
-        'red roses glass bowl vase': 'home_product_red_roses_glass_bowl_vase',
-        'lorin double chocolate cake': 'home_product_lorin_double_chocolate_cake',
-        '100 red roses bouquet': 'home_product_100_red_roses_bouquet'
-      }
     };
+
+    function homeProductText(product, field) {
+      return window.LorinI18n && window.LorinI18n.pickProduct
+        ? window.LorinI18n.pickProduct(product, field)
+        : (product && product[field]) || '';
+    }
 
     function homeLocalizedText(record, field, fallbackKey) {
       const source = record || {};
@@ -1185,7 +1181,7 @@
             if (filtered.length === 0) return '';
 
             const itemsHtml = filtered.map(p => {
-                const productName = homeLocalizedText(p, 'name');
+                const productName = homeProductText(p, 'name');
                 const productHref = `product.html?slug=${encodeURIComponent(p.slug || '')}`;
                 const galleryImages = p.gallery_images || [p.image_url];
                 const hasGallery = galleryImages.length > 1;
@@ -1299,8 +1295,8 @@
       const q = query.trim().toLowerCase();
       if (!q) { resultsContainer.innerHTML = ''; return; }
       const filtered = allStoreProducts.filter(p => {
-        const englishName = String(p.name_en || p.nameEn || p.name || '').toLowerCase();
-        const arabicName = String(p.name_ar || p.nameAr || '').toLowerCase();
+        const englishName = String(p.name || '').toLowerCase();
+        const arabicName = String(p.name_ar || '').trim().toLowerCase();
         const category = String(p.category_en || p.categoryEn || p.category || '').toLowerCase();
         const arabicCategory = String(p.category_ar || p.categoryAr || '').toLowerCase();
         return englishName.includes(q) || arabicName.includes(q) ||
@@ -1312,9 +1308,9 @@
       }
       resultsContainer.innerHTML = filtered.map(p => `
         <a href="product.html?slug=${encodeURIComponent(p.slug || '')}" style="display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 8px; text-decoration: none; background: #f9fafb; transition: background 0.2s;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='#f9fafb'">
-          <img src="${escapeHomeHtml(p.image_url)}" style="width: 45px; height: 45px; object-fit: cover; border-radius: 6px;" alt="${escapeHomeHtml(homeLocalizedText(p, 'name'))}">
+          <img src="${escapeHomeHtml(p.image_url)}" style="width: 45px; height: 45px; object-fit: cover; border-radius: 6px;" alt="${escapeHomeHtml(homeProductText(p, 'name'))}">
           <div style="flex: 1; text-align: right;">
-            <div style="font-size: 14px; font-weight: bold; color: #2c3e50;">${escapeHomeHtml(homeLocalizedText(p, 'name'))}</div>
+            <div style="font-size: 14px; font-weight: bold; color: #2c3e50;">${escapeHomeHtml(homeProductText(p, 'name'))}</div>
             <div style="font-size: 12px; color: #e74c3c; font-weight: bold;">${escapeHomeHtml(homeMoney(p.price))}</div>
           </div>
         </a>`).join('');
