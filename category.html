@@ -282,6 +282,56 @@
     const categoryProductText = (item, field) => window.LorinI18n && window.LorinI18n.pickProduct
         ? window.LorinI18n.pickProduct(item, field)
         : (item && item[field]) || '';
+
+    // Fallback labels used only when a category has no name_ar / title_ar in Supabase.
+    const CATEGORY_AR_FALLBACK = {
+        'happy birthday': 'عيد ميلاد سعيد',
+        'i love you': 'أحبك',
+        'get well soon': 'ألف سلامة',
+        'new born': 'مولود جديد',
+        'graduation': 'تخرج',
+        'anniversary': 'ذكرى سنوية',
+        'wedding': 'زواج',
+        'housewarming': 'منزل مبارك',
+        'thank you': 'شكراً لك',
+        'cake': 'كعك',
+        'hand bouquets': 'باقات يد',
+        'flowers in vases': 'زهور في مزهريات',
+        'plants': 'نباتات',
+        'chocolates': 'شوكولاتة',
+        'perfumes': 'عطور',
+        'jewellery': 'مجوهرات',
+        'jewelry': 'مجوهرات',
+        'arabian sweets': 'حلويات عربية',
+        'watches': 'ساعات',
+        'skincare & cosmetics': 'العناية بالبشرة ومستحضرات التجميل',
+        "men's gifting": 'هدايا رجالية',
+        "women's gifting": 'هدايا نسائية',
+        'all flowers': 'جميع الزهور',
+        'flowers': 'زهور',
+        'gifts': 'هدايا',
+        'view all': 'عرض الكل',
+        'all': 'الكل'
+    };
+    const isArabicActive = () => !!(window.LorinI18n && window.LorinI18n.getLang() === 'ar');
+    const nonEmptyText = (value) => value !== null && value !== undefined && String(value).trim() !== '';
+    // The database value (title / name) stays the filter and URL key; only the label is localized.
+    const categoryDbName = (c) => String((c && (c.title || c.name)) || '').trim();
+    function categoryLabel(c) {
+        const base = categoryDbName(c);
+        if (!isArabicActive()) {
+            const english = [c && c.title_en, c && c.name_en, base].find(nonEmptyText);
+            return english ? String(english).trim() : '';
+        }
+        const arabic = [c && c.name_ar, c && c.title_ar].find(nonEmptyText);
+        if (arabic) return String(arabic).trim();
+        return CATEGORY_AR_FALLBACK[base.toLowerCase()] || base;
+    }
+    function categoryNameLabel(name) {
+        const base = String(name || '').trim();
+        if (!isArabicActive()) return base;
+        return CATEGORY_AR_FALLBACK[base.toLowerCase()] || base;
+    }
     const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (character) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[character]);
@@ -294,12 +344,18 @@
         }
     };
     const encodeParam = (value) => encodeURIComponent(String(value == null ? '' : value)).replace(/'/g, '%27');
-    const categoryHref = (c) => `category.html?name=${encodeParam(c.title)}`;
+    const categoryHref = (c) => `category.html?name=${encodeParam(categoryDbName(c))}`;
     const safeId = (value) => encodeParam(value);
+    const categoryIsActive = (c) => {
+        const wanted = activeCategoryName.toLowerCase();
+        return categoryDbName(c).toLowerCase() === wanted
+            || (!!activeCategory && categoryDbName(activeCategory).toLowerCase() === categoryDbName(c).toLowerCase());
+    };
 
     function renderCategoryHeading() {
-        const title = activeCategory ? categoryField(activeCategory, 'title') : activeCategoryName;
-        const localizedTitle = activeCategoryName.toLowerCase() === 'all'
+        const isAllCategory = activeCategoryName.toLowerCase() === 'all' || activeCategoryName === 'الكل';
+        const title = activeCategory ? categoryLabel(activeCategory) : categoryNameLabel(activeCategoryName);
+        const localizedTitle = isAllCategory
             ? categoryText('category_all', 'All')
             : title || activeCategoryName;
         document.getElementById('category-title-text').textContent = localizedTitle;
@@ -338,18 +394,20 @@
         });
 
         allStoreCategories = catData || [];
-        activeCategory = allStoreCategories.find(c =>
-            String(c.title || '').toLowerCase() === activeCategoryName.toLowerCase()
-            || String(categoryField(c, 'title') || '').toLowerCase() === activeCategoryName.toLowerCase()
-        ) || null;
+        activeCategory = allStoreCategories.find(c => {
+            const wanted = activeCategoryName.toLowerCase();
+            return categoryDbName(c).toLowerCase() === wanted
+                || String(c.name_ar || c.title_ar || '').trim().toLowerCase() === wanted
+                || String(CATEGORY_AR_FALLBACK[categoryDbName(c).toLowerCase()] || '').toLowerCase() === wanted;
+        }) || null;
         renderCategoryHeading();
 
         const track = document.getElementById('sub-categories-track');
         if (catData && catData.length > 0) {
             track.innerHTML = catData.map(c => `
                 <a href="${escapeHtml(categoryHref(c))}" class="sub-pill-item">
-                    <img src="${escapeHtml(safeUrl(c.image_url))}" alt="${escapeHtml(categoryField(c, 'title'))}">
-                    <span>${escapeHtml(categoryField(c, 'title'))}</span>
+                    <img src="${escapeHtml(safeUrl(c.image_url))}" alt="${escapeHtml(categoryLabel(c))}">
+                    <span>${escapeHtml(categoryLabel(c))}</span>
                 </a>
             `).join('');
         }
@@ -358,8 +416,8 @@
         if (catData && catData.length > 0) {
             sidebarCat.innerHTML = catData.map(c => `
                 <label class="filter-label">
-                    <input type="checkbox" ${String(c.title || '').toLowerCase() === activeCategoryName.toLowerCase() ? 'checked' : ''} onclick="window.location.href='${escapeHtml(categoryHref(c))}'"> 
-                    ${escapeHtml(categoryField(c, 'title'))}
+                    <input type="checkbox" ${categoryIsActive(c) ? 'checked' : ''} onclick="window.location.href='${escapeHtml(categoryHref(c))}'"> 
+                    ${escapeHtml(categoryLabel(c))}
                 </label>
             `).join('');
         }
@@ -394,7 +452,7 @@
     function renderFilteredCategoryProducts(categoryName) {
         updatePriceFilterLabels();
         const isAll = categoryName.toLowerCase() === 'all' || categoryName.toLowerCase() === 'الكل';
-        const categoryBase = activeCategory ? String(activeCategory.title || categoryName).toLowerCase() : categoryName.toLowerCase();
+        const categoryBase = activeCategory ? categoryDbName(activeCategory).toLowerCase() : categoryName.toLowerCase();
         let filteredProducts = isAll
             ? allStoreProducts
             : allStoreProducts.filter(p =>
@@ -539,15 +597,15 @@
         const track = document.getElementById('sub-categories-track');
         track.innerHTML = allStoreCategories.map(c => `
             <a href="${escapeHtml(categoryHref(c))}" class="sub-pill-item">
-                <img src="${escapeHtml(safeUrl(c.image_url))}" alt="${escapeHtml(categoryField(c, 'title'))}">
-                <span>${escapeHtml(categoryField(c, 'title'))}</span>
+                <img src="${escapeHtml(safeUrl(c.image_url))}" alt="${escapeHtml(categoryLabel(c))}">
+                <span>${escapeHtml(categoryLabel(c))}</span>
             </a>
         `).join('');
         const sidebar = document.getElementById('sidebar-categories-filter');
         sidebar.innerHTML = allStoreCategories.map(c => `
             <label class="filter-label">
-                <input type="checkbox" ${String(c.title || '').toLowerCase() === activeCategoryName.toLowerCase() ? 'checked' : ''} onclick="window.location.href='${escapeHtml(categoryHref(c))}'">
-                ${escapeHtml(categoryField(c, 'title'))}
+                <input type="checkbox" ${categoryIsActive(c) ? 'checked' : ''} onclick="window.location.href='${escapeHtml(categoryHref(c))}'">
+                ${escapeHtml(categoryLabel(c))}
             </label>
         `).join('');
         renderFilteredCategoryProducts(activeCategoryName);
