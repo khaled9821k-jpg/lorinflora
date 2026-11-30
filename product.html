@@ -452,6 +452,12 @@ LorinStoreSettings.applyProductSettings(lorinSettings);
             }
 
             if (!product) throw new Error('product_not_found');
+            let normalizedOptions = normalizeCustomizationOptions(product.customization_options);
+            if (product.has_customization && !Object.keys(normalizedOptions).length) {
+                const { data: legacyOpts } = await supabaseClient.from('product_customization_options').select('*').eq('product_id', product.id);
+                normalizedOptions = normalizeCustomizationOptions((legacyOpts || []).map(o => ({ group_name: o.group_name, name: o.option_label, price: o.extra_price })));
+            }
+            product.customization_options = normalizedOptions;
             currentProduct = product;
             // إصلاح قراءة السعر والتأكد من تحويله لرقم بشكل صحيح
             baseProductPrice = parseFloat(product.price) || 0;
@@ -547,11 +553,42 @@ LorinStoreSettings.applyProductSettings(lorinSettings);
         }
     }
 
+    // Accepts a JSON string, an object map { group: [options] }, an array of groups
+    // ({ group_name|name|title, options|items }) or a flat array of options with group_name.
+    function normalizeCustomizationOptions(raw) {
+        if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch (e) { return {}; } }
+        const out = {};
+        const pushOpt = (group, o) => {
+            const g = String(group == null ? '' : group).trim();
+            if (!g) return;
+            if (typeof o === 'string') o = { name: o };
+            if (!o || typeof o !== 'object') return;
+            const name = String(o.name ?? o.label ?? o.option_label ?? o.title ?? o.en ?? '').trim();
+            if (!name) return;
+            const item = { name, price: Math.max(0, parseFloat(o.price ?? o.extra_price ?? o.extraPrice ?? 0) || 0) };
+            const nameAr = String(o.name_ar ?? o.label_ar ?? o.option_label_ar ?? o.ar ?? '').trim();
+            if (nameAr) item.name_ar = nameAr;
+            (out[g] = out[g] || []).push(item);
+        };
+        const listOf = (v) => Array.isArray(v) ? v : (v && typeof v === 'object' ? (v.options || v.items || Object.values(v)) : []);
+        if (Array.isArray(raw)) {
+            raw.forEach((entry) => {
+                if (!entry || typeof entry !== 'object') return;
+                const nested = entry.options || entry.items;
+                if (Array.isArray(nested)) nested.forEach(o => pushOpt(entry.group_name ?? entry.group ?? entry.name ?? entry.title ?? entry.label, o));
+                else pushOpt(entry.group_name ?? entry.group ?? 'Options', entry);
+            });
+        } else if (raw && typeof raw === 'object') {
+            Object.entries(raw).forEach(([group, list]) => listOf(list).forEach(o => pushOpt(group, o)));
+        }
+        return out;
+    }
+
     function initCustomizationsUI(product) {
         const section = document.getElementById('product-customization-section');
         const container = document.getElementById('dynamic-customization-groups');
         
-        if (!product.has_customization || !product.customization_options) {
+        if (!product.has_customization || !Object.keys(product.customization_options || {}).length) {
             section.style.display = 'none';
             return;
         }

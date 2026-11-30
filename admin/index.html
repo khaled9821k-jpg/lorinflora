@@ -1823,6 +1823,41 @@
       return String(v == null ? '' : v).trim().replace(/'/g, '’').replace(/"/g, '”').replace(/\\/g, '/').replace(/[<>`]/g, '');
     }
 
+    // Accepts a JSON string, an object map { group: [options] }, an array of groups
+    // ({ group_name|name|title, options|items }) or a flat array of options with group_name.
+    function normalizeCustomizationOptions(raw) {
+      if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch (e) { return {}; } }
+      const out = {};
+      const pushOpt = (group, o) => {
+        const g = cleanOptText(group);
+        if (!g) return;
+        if (typeof o === 'string') o = { name: o };
+        if (!o || typeof o !== 'object') return;
+        const name = cleanOptText(o.name ?? o.label ?? o.option_label ?? o.title ?? o.en ?? '');
+        if (!name) return;
+        const price = Math.max(0, parseFloat(o.price ?? o.extra_price ?? o.extraPrice ?? 0) || 0);
+        const item = { name, price };
+        const nameAr = cleanOptText(o.name_ar ?? o.label_ar ?? o.option_label_ar ?? o.ar ?? '');
+        if (nameAr) item.name_ar = nameAr;
+        const img = String(o.image_url ?? o.image ?? '').trim();
+        if (img) item.image_url = img;
+        (out[g] = out[g] || []).push(item);
+      };
+      const listOf = (v) => Array.isArray(v) ? v : (v && typeof v === 'object' ? (v.options || v.items || Object.values(v)) : []);
+      if (Array.isArray(raw)) {
+        raw.forEach(entry => {
+          if (!entry || typeof entry !== 'object') return;
+          const group = entry.group_name ?? entry.group ?? entry.title ?? entry.label;
+          const nested = entry.options || entry.items;
+          if (Array.isArray(nested)) nested.forEach(o => pushOpt(entry.group_name ?? entry.group ?? entry.name ?? entry.title ?? entry.label, o));
+          else pushOpt(group || 'Options', entry);
+        });
+      } else if (raw && typeof raw === 'object') {
+        Object.entries(raw).forEach(([group, list]) => listOf(list).forEach(o => pushOpt(group, o)));
+      }
+      return out;
+    }
+
     const FIXED_GROUPS = {
       'Flowers Size & Look': 'group_Flowers_Size_Look_rows',
       'Vase or Bouquet for flowers': 'group_Vase_or_Bouquet_for_flowers_rows'
@@ -1856,15 +1891,47 @@
     function addCustomOptionRow(groupName, data = {}) {
       const container = ensureGroupContainer(groupName);
       if (!container) return;
+      if (groupName === 'Vase or Bouquet for flowers') {
+        document.getElementById('enable-vessel-group').checked = true;
+        toggleVesselGroup(true);
+      }
       const row = document.createElement('div');
-      row.className = 'custom-opt-row flex flex-wrap sm:flex-nowrap items-center gap-2 bg-gray-50 p-2 rounded-lg border border-gray-200';
+      row.className = 'custom-opt-row bg-gray-50 p-3 rounded-lg border border-gray-200';
       row.dataset.groupName = groupName;
+      const price = data.extra_price ?? data.price ?? 0;
       row.innerHTML = `
-        <input type="text" placeholder="اسم الخيار (مثال: Large)" value="${escapeHtml(data.option_label || '')}" class="opt-label sp-input py-1 text-xs flex-1">
-        <input type="number" step="0.01" min="0" placeholder="+ السعر" value="${escapeHtml(data.extra_price ?? 0)}" class="opt-price sp-input py-1 text-xs w-24">
-        <input type="text" placeholder="رابط صورة (اختياري)" value="${escapeHtml(data.image_url || '')}" class="opt-img sp-input py-1 text-xs flex-1" dir="ltr">
-        <button type="button" class="opt-remove text-red-500 hover:bg-red-50 px-2 py-1 rounded text-xs font-bold" aria-label="Remove option">x</button>`;
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+          <label class="block sm:col-span-4">
+            <span class="block text-[10px] font-bold text-gray-500 mb-1">اسم الخيار (English)</span>
+            <input type="text" placeholder="Large" value="${escapeHtml(data.option_label || data.name || '')}" class="opt-label sp-input py-1 text-xs w-full" dir="ltr">
+          </label>
+          <label class="block sm:col-span-4">
+            <span class="block text-[10px] font-bold text-gray-500 mb-1">اسم الخيار (عربي)</span>
+            <input type="text" placeholder="كبير" value="${escapeHtml(data.name_ar || '')}" class="opt-label-ar sp-input py-1 text-xs w-full" dir="rtl">
+          </label>
+          <label class="block sm:col-span-3">
+            <span class="block text-[10px] font-bold text-gray-500 mb-1">السعر الإضافي (JOD)</span>
+            <input type="number" step="0.01" min="0" placeholder="0" value="${escapeHtml(price)}" class="opt-price sp-input py-1 text-xs w-full" dir="ltr">
+          </label>
+          <div class="sm:col-span-1 flex sm:justify-end">
+            <button type="button" class="opt-remove text-red-600 bg-red-50 hover:bg-red-100 px-2 py-1 rounded text-xs font-bold" aria-label="حذف الخيار">حذف</button>
+          </div>
+          <label class="block sm:col-span-12">
+            <span class="block text-[10px] font-bold text-gray-500 mb-1">رابط صورة الخيار (اختياري)</span>
+            <div class="flex items-center gap-2">
+              <input type="text" placeholder="https://" value="${escapeHtml(data.image_url || '')}" class="opt-img sp-input py-1 text-xs flex-1" dir="ltr">
+              <img class="opt-img-preview w-8 h-8 object-cover rounded border border-gray-200 ${data.image_url ? '' : 'hidden'}" src="${escapeHtml(data.image_url || '')}" alt="">
+            </div>
+          </label>
+        </div>`;
       row.querySelector('.opt-remove').addEventListener('click', () => row.remove());
+      const imgInput = row.querySelector('.opt-img');
+      const imgPreview = row.querySelector('.opt-img-preview');
+      imgInput.addEventListener('input', () => {
+        const v = imgInput.value.trim();
+        imgPreview.classList.toggle('hidden', !v);
+        if (v) imgPreview.src = v;
+      });
       container.appendChild(row);
     }
 
@@ -1888,8 +1955,12 @@
         if (!g || !name) return;
         const price = Math.max(0, parseFloat(row.querySelector('.opt-price').value) || 0);
         const img = row.querySelector('.opt-img').value.trim();
+        const nameAr = cleanOptText(row.querySelector('.opt-label-ar').value);
         if (!groups[g]) groups[g] = [];
-        groups[g].push(img ? { name, price, image_url: img } : { name, price });
+        const item = { name, price, extra_price: price };
+        if (nameAr) item.name_ar = nameAr;
+        if (img) item.image_url = img;
+        groups[g].push(item);
         flat.push({ group_name: g, option_label: name, extra_price: price, image_url: img || null });
       });
       return { groups, flat };
@@ -2161,24 +2232,18 @@
       toggleCustomizationFields(Boolean(prod.has_customization));
       renderProductImagesManager(prod.product_images || []);
 
-      let groups = prod.customization_options;
-      if (typeof groups === 'string') { try { groups = JSON.parse(groups); } catch (e) { groups = null; } }
-      if (!groups || typeof groups !== 'object' || !Object.keys(groups).length) {
-        groups = {};
+      let groups = normalizeCustomizationOptions(prod.customization_options);
+      if (!Object.keys(groups).length) {
         const { data: opts } = await supabaseClient.from('product_customization_options').select('*').eq('product_id', prod.id);
-        (opts || []).forEach(o => {
-          if (!groups[o.group_name]) groups[o.group_name] = [];
-          groups[o.group_name].push({ name: o.option_label, price: o.extra_price, image_url: o.image_url });
-        });
+        groups = normalizeCustomizationOptions((opts || []).map(o => ({ group_name: o.group_name, name: o.option_label, price: o.extra_price, image_url: o.image_url })));
+      }
+      if (Object.keys(groups).length) {
+        document.getElementById('product-has-customization').checked = true;
+        toggleCustomizationFields(true);
       }
       Object.entries(groups).forEach(([gName, list]) => {
-        if (!Array.isArray(list)) return;
-        if (gName === 'Vase or Bouquet for flowers') {
-          document.getElementById('enable-vessel-group').checked = true;
-          toggleVesselGroup(true);
-        }
         ensureGroupContainer(gName);
-        list.forEach(o => addCustomOptionRow(gName, { option_label: o.name, extra_price: o.price, image_url: o.image_url }));
+        list.forEach(o => addCustomOptionRow(gName, { option_label: o.name, name_ar: o.name_ar, extra_price: o.price, image_url: o.image_url }));
       });
       if (!(groups['Vase or Bouquet for flowers'] || []).length) toggleVesselGroup(document.getElementById('enable-vessel-group').checked);
 
@@ -3239,9 +3304,7 @@
         };
         const upC = count(up), fbtC = count(fbt);
         tbody.innerHTML = currentProducts.length ? currentProducts.map(p => {
-          let opts = p.customization_options;
-          if (typeof opts === 'string') { try { opts = JSON.parse(opts); } catch (e) { opts = null; } }
-          const optCount = opts && typeof opts === 'object' ? Object.values(opts).reduce((s, l) => s + (Array.isArray(l) ? l.length : 0), 0) : 0;
+          const optCount = Object.values(normalizeCustomizationOptions(p.customization_options)).reduce((s, l) => s + l.length, 0);
           const pill = (n, on) => `<span class="${n > 0 && on ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-500'} px-2 py-0.5 rounded-full text-[10px] font-bold">${n}</span>`;
           return `
             <tr class="hover:bg-gray-50">
